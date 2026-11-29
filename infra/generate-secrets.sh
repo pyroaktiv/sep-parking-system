@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Generiše sve tajne za razvoj u infra/secrets/<servis>/<ime> (openssl rand).
+# Postojeće tajne se ne prepisuju; za nove vrednosti obriši fajl ili ceo direktorijum.
+set -euo pipefail
+cd "$(dirname "$0")/secrets"
+umask 077
+
+key()      { openssl rand -base64 32; }          # 256-bitni ključ, base64
+password() { openssl rand -base64 24 | tr -d '/+=' | cut -c1-24; }
+
+# put <servis> <ime> <vrednost>: upisuje samo ako tajna još ne postoji
+put() {
+  mkdir -p "$1"
+  if [[ ! -f "$1/$2" ]]; then printf '%s' "$3" > "$1/$2"; echo "  + $1/$2"; fi
+}
+# share <ime-u-izvoru> <servis-izvor> <servis-cilj> <ime-u-cilju>: ista vrednost kod obe strane veze
+share() {
+  mkdir -p "$3"
+  if [[ ! -f "$3/$4" ]]; then cp "$2/$1" "$3/$4"; echo "  = $3/$4 (isto kao $2/$1)"; fi
+}
+
+echo "Baze"
+for sys in parking psp bank; do
+  put "$sys-db" db_admin_password "$(password)"
+  put "$sys-db" db_app_password "$(password)"
+done
+share db_app_password parking-db parking-backend db_app_password
+share db_app_password psp-db     psp-core        db_app_password
+share db_app_password bank-db    bank-backend    db_app_password
+
+echo "Početne lozinke administratora (menjaju se pri prvoj prijavi)"
+for svc in parking-backend psp-core bank-backend; do
+  put "$svc" admin_initial_password "$(password)"
+done
+
+echo "HMAC: parking <-> PSP (API ključ prodavca parkinga)"
+put   parking-backend psp_hmac_key "$(key)"
+share psp_hmac_key parking-backend psp-core merchant_parking_api_key
+
+echo "HMAC: psp-core <-> plug-inovi"
+put   psp-core plugin_card_key "$(key)"
+put   psp-core plugin_qr_key "$(key)"
+share plugin_card_key psp-core bank-plugin plugin_card_key
+share plugin_qr_key   psp-core bank-plugin plugin_qr_key
+
+echo "HMAC: bank-plugin <-> banka (ključ partnera)"
+put   bank-backend partner_psp_key "$(key)"
+share partner_psp_key bank-backend bank-plugin bank_partner_key
+
+# Direktorijumi ostaju 700 (vidi ih samo vlasnik na računaru), a fajlovi 644, jer Compose montira
+# fajl tajne sa istim pravima, a servisi u kontejneru ne rade kao root.
+chmod 700 */
+chmod 644 */*
+echo "Gotovo. Sertifikati: infra/certs/make-certs.sh"

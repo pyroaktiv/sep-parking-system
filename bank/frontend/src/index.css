@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "../../../shared/ui-theme/neobrutalism.css";
+
+/* Akcenat sistema Banka. */
+:root {
+  --main: #5dd39e;
+}

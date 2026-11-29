@@ -1,0 +1,42 @@
+package rs.ftn.sep.parking.client;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import rs.ftn.sep.parking.config.PspProperties;
+import rs.ftn.sep.parking.dto.PspInitRequest;
+import rs.ftn.sep.parking.dto.PspInitResponse;
+import rs.ftn.sep.parking.model.ParkingOrder;
+import rs.ftn.sep.security.hmac.HmacClientInterceptor;
+
+@Component
+public class PspClient {
+
+    private final PspProperties props;
+    private final RestClient rest;
+
+    public PspClient(PspProperties props, RestClient.Builder builder, SslBundles sslBundles) {
+        this.props = props;
+        this.rest = builder
+                .baseUrl(props.baseUrl())
+                .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
+                        .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))))
+                .requestInterceptor(new HmacClientInterceptor(props.merchantId(), props.hmacKeyBytes()))
+                .build();
+    }
+
+    public PspInitResponse initPayment(ParkingOrder order, String description) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        var request = new PspInitRequest(order.getId(), now, order.getAmount(), order.getCurrency(), description,
+                now.plus(props.orderTtl()));
+        return rest.post()
+                .uri("/api/v1/payments")
+                .body(request)
+                .retrieve()
+                .body(PspInitResponse.class);
+    }
+}

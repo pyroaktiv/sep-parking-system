@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: parking-backend
+  config:
+    import: optional:configtree:${SECRETS_DIR:/run/secrets}/
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/parking_db
+    username: parking_app
+    password: ${db_app_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+  ssl:
+    bundle:
+      pem:
+        server:
+          keystore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/tls_cert
+            private-key: file:${SECRETS_DIR:/run/secrets}/tls_key
+        client:
+          truststore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/ca_cert
+
+server:
+  port: 8441
+  ssl:
+    bundle: server
+  servlet:
+    session:
+      timeout: 15m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: strict
+
+psp:
+  base-url: ${PSP_BASE_URL:https://psp.local:8442}
+  merchant-id: ${PSP_MERCHANT_ID:PARKING-NS-01}
+  hmac-key: ${psp_hmac_key}
+  order-ttl: 15m

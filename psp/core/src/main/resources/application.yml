@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: psp-core
+  config:
+    import: optional:configtree:${SECRETS_DIR:/run/secrets}/
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/psp_db
+    username: psp_app
+    password: ${db_app_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  ssl:
+    bundle:
+      pem:
+        server:
+          keystore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/tls_cert
+            private-key: file:${SECRETS_DIR:/run/secrets}/tls_key
+          options:
+            enabled-protocols: TLSv1.3,TLSv1.2
+        client:
+          truststore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/ca_cert
+
+server:
+  port: 8442
+  ssl:
+    bundle: server
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
