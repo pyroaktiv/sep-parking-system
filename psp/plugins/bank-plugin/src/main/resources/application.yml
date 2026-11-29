@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: bank-plugin
+  config:
+    import: optional:configtree:${SECRETS_DIR:/run/secrets}/
+  ssl:
+    bundle:
+      pem:
+        server:
+          keystore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/tls_cert
+            private-key: file:${SECRETS_DIR:/run/secrets}/tls_key
+          options:
+            enabled-protocols: TLSv1.3,TLSv1.2
+        client:
+          truststore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/ca_cert
+
+server:
+  port: 8451
+  ssl:
+    bundle: server
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

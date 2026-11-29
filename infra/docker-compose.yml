@@ -1,0 +1,246 @@
+# Ceo sistem jednom komandom:   cd infra && docker compose up --build
+# Pre prvog pokretanja:         ./generate-secrets.sh && ./certs/make-certs.sh && cp .env.example .env
+#
+# Tri sistema, svaki sa svojom bazom:
+#  - Baza je samo na internoj mreži svog sistema (internal: true) i nema objavljen port.
+#  - Sistemi međusobno komuniciraju samo preko objavljenih HTTPS portova, kao preko interneta
+#    (parking.local, psp.local, bank.local -> extra_hosts). Na 2 računara se u .env menja samo IP.
+#  - Tajne su Docker secrets: svaki servis vidi samo svoje, na /run/secrets/<ime>.
+
+name: sep
+
+x-spring: &spring
+  restart: unless-stopped
+  environment: &spring-env
+    SECRETS_DIR: /run/secrets
+    DB_HOST: db
+    TZ: UTC
+  extra_hosts:
+    - "parking.local:${PARKING_HOST_IP}"
+    - "psp.local:${PSP_HOST_IP}"
+    - "bank.local:${BANK_HOST_IP}"
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  environment: &postgres-env
+    POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    TZ: UTC
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+services:
+  # ======================================================================= PARKING
+  parking-db:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: parking_db
+    volumes:
+      - parking-db:/var/lib/postgresql/data
+      - ./db/parking/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    secrets:
+      - { source: parking_db_admin_password, target: db_admin_password }
+      - { source: parking_db_app_password, target: db_app_password }
+    networks:
+      parking-internal: { aliases: [db] }
+
+  parking-backend:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: parking/backend } }
+    environment:
+      <<: *spring-env
+      PSP_BASE_URL: ${PSP_BASE_URL}
+      PSP_MERCHANT_ID: ${PSP_MERCHANT_ID}
+    depends_on: { parking-db: { condition: service_healthy } }
+    ports: ["8441:8441"]          # webhook PSP-a
+    secrets:
+      - { source: parking_backend_db_app_password, target: db_app_password }
+      - { source: parking_backend_psp_hmac_key, target: psp_hmac_key }
+      - { source: parking_backend_admin_initial_password, target: admin_initial_password }
+      - { source: parking_backend_tls_cert, target: tls_cert }
+      - { source: parking_backend_tls_key, target: tls_key }
+      - { source: parking_backend_ca_cert, target: ca_cert }
+    networks: [parking-internal, parking-net]
+
+  parking-frontend:
+    build: { context: .., dockerfile: infra/docker/frontend.Dockerfile, args: { APP: parking/frontend } }
+    restart: unless-stopped
+    environment:
+      LISTEN_PORT: "5173"
+      BACKEND_URL: https://parking-backend:8441
+      BACKEND_HOST: parking-backend
+    depends_on: [parking-backend]
+    ports: ["5173:5173"]          # vozači
+    secrets:
+      - { source: parking_frontend_tls_cert, target: tls_cert }
+      - { source: parking_frontend_tls_key, target: tls_key }
+      - { source: parking_frontend_ca_cert, target: ca_cert }
+    networks: [parking-net]
+
+  # ======================================================================= PSP
+  psp-db:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: psp_db
+    volumes:
+      - psp-db:/var/lib/postgresql/data
+      - ./db/psp/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    secrets:
+      - { source: psp_db_admin_password, target: db_admin_password }
+      - { source: psp_db_app_password, target: db_app_password }
+    networks:
+      psp-internal: { aliases: [db] }
+
+  psp-core:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: psp/core } }
+    depends_on: { psp-db: { condition: service_healthy } }
+    ports: ["8442:8442"]          # API za prodavce, interni API za plug-inove
+    secrets:
+      - { source: psp_core_db_app_password, target: db_app_password }
+      - { source: psp_core_admin_initial_password, target: admin_initial_password }
+      - { source: psp_core_merchant_parking_api_key, target: merchant_parking_api_key }
+      - { source: psp_core_plugin_card_key, target: plugin_card_key }
+      - { source: psp_core_plugin_qr_key, target: plugin_qr_key }
+      - { source: psp_core_tls_cert, target: tls_cert }
+      - { source: psp_core_tls_key, target: tls_key }
+      - { source: psp_core_ca_cert, target: ca_cert }
+    networks: [psp-internal, psp-net]
+
+  bank-plugin:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: psp/plugins/bank-plugin } }
+    ports: ["8451:8451"]          # callback banke
+    secrets:
+      - { source: bank_plugin_plugin_card_key, target: plugin_card_key }
+      - { source: bank_plugin_plugin_qr_key, target: plugin_qr_key }
+      - { source: bank_plugin_bank_partner_key, target: bank_partner_key }
+      - { source: bank_plugin_tls_cert, target: tls_cert }
+      - { source: bank_plugin_tls_key, target: tls_key }
+      - { source: bank_plugin_ca_cert, target: ca_cert }
+    networks: [psp-net]
+
+  psp-frontend:
+    build: { context: .., dockerfile: infra/docker/frontend.Dockerfile, args: { APP: psp/frontend } }
+    restart: unless-stopped
+    environment:
+      LISTEN_PORT: "5174"
+      BACKEND_URL: https://psp-core:8442
+      BACKEND_HOST: psp-core
+    depends_on: [psp-core]
+    ports: ["5174:5174"]          # checkout i portal
+    secrets:
+      - { source: psp_frontend_tls_cert, target: tls_cert }
+      - { source: psp_frontend_tls_key, target: tls_key }
+      - { source: psp_frontend_ca_cert, target: ca_cert }
+    networks: [psp-net]
+
+  # ======================================================================= BANKA
+  bank-db:
+    <<: *postgres
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: bank_db
+    volumes:
+      - bank-db:/var/lib/postgresql/data
+      - ./db/bank/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    secrets:
+      - { source: bank_db_admin_password, target: db_admin_password }
+      - { source: bank_db_app_password, target: db_app_password }
+    networks:
+      bank-internal: { aliases: [db] }
+
+  bank-backend:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: bank/backend } }
+    depends_on: { bank-db: { condition: service_healthy } }
+    ports: ["8443:8443"]          # API za partnera (PSP) i mobilnu aplikaciju
+    secrets:
+      - { source: bank_backend_db_app_password, target: db_app_password }
+      - { source: bank_backend_admin_initial_password, target: admin_initial_password }
+      - { source: bank_backend_partner_psp_key, target: partner_psp_key }
+      - { source: bank_backend_tls_cert, target: tls_cert }
+      - { source: bank_backend_tls_key, target: tls_key }
+      - { source: bank_backend_ca_cert, target: ca_cert }
+    networks: [bank-internal, bank-net]
+
+  bank-frontend:
+    build: { context: .., dockerfile: infra/docker/frontend.Dockerfile, args: { APP: bank/frontend } }
+    restart: unless-stopped
+    environment:
+      LISTEN_PORT: "5175"
+      BACKEND_URL: https://bank-backend:8443
+      BACKEND_HOST: bank-backend
+    depends_on: [bank-backend]
+    ports: ["5175:5175"]          # forma za karticu / QR kod
+    secrets:
+      - { source: bank_frontend_tls_cert, target: tls_cert }
+      - { source: bank_frontend_tls_key, target: tls_key }
+      - { source: bank_frontend_ca_cert, target: ca_cert }
+    networks: [bank-net]
+
+networks:
+  # Interne mreže: samo baza i backend njenog sistema, bez izlaza.
+  parking-internal: { internal: true }
+  psp-internal: { internal: true }
+  bank-internal: { internal: true }
+  # Mreže sistema: backend i frontend; preko njih se izlazi ka drugim sistemima.
+  parking-net: {}
+  psp-net: {}
+  bank-net: {}
+
+volumes:
+  parking-db: {}
+  psp-db: {}
+  bank-db: {}
+
+# Svaka tajna je fajl iz infra/secrets/<servis>/ (generate-secrets.sh, certs/make-certs.sh).
+secrets:
+  parking_db_admin_password:              { file: ./secrets/parking-db/db_admin_password }
+  parking_db_app_password:                { file: ./secrets/parking-db/db_app_password }
+  parking_backend_db_app_password:        { file: ./secrets/parking-backend/db_app_password }
+  parking_backend_psp_hmac_key:           { file: ./secrets/parking-backend/psp_hmac_key }
+  parking_backend_admin_initial_password: { file: ./secrets/parking-backend/admin_initial_password }
+  parking_backend_tls_cert:               { file: ./secrets/parking-backend/tls_cert }
+  parking_backend_tls_key:                { file: ./secrets/parking-backend/tls_key }
+  parking_backend_ca_cert:                { file: ./secrets/parking-backend/ca_cert }
+  parking_frontend_tls_cert:              { file: ./secrets/parking-frontend/tls_cert }
+  parking_frontend_tls_key:               { file: ./secrets/parking-frontend/tls_key }
+  parking_frontend_ca_cert:               { file: ./secrets/parking-frontend/ca_cert }
+
+  psp_db_admin_password:                  { file: ./secrets/psp-db/db_admin_password }
+  psp_db_app_password:                    { file: ./secrets/psp-db/db_app_password }
+  psp_core_db_app_password:               { file: ./secrets/psp-core/db_app_password }
+  psp_core_admin_initial_password:        { file: ./secrets/psp-core/admin_initial_password }
+  psp_core_merchant_parking_api_key:      { file: ./secrets/psp-core/merchant_parking_api_key }
+  psp_core_plugin_card_key:               { file: ./secrets/psp-core/plugin_card_key }
+  psp_core_plugin_qr_key:                 { file: ./secrets/psp-core/plugin_qr_key }
+  psp_core_tls_cert:                      { file: ./secrets/psp-core/tls_cert }
+  psp_core_tls_key:                       { file: ./secrets/psp-core/tls_key }
+  psp_core_ca_cert:                       { file: ./secrets/psp-core/ca_cert }
+  bank_plugin_plugin_card_key:            { file: ./secrets/bank-plugin/plugin_card_key }
+  bank_plugin_plugin_qr_key:              { file: ./secrets/bank-plugin/plugin_qr_key }
+  bank_plugin_bank_partner_key:           { file: ./secrets/bank-plugin/bank_partner_key }
+  bank_plugin_tls_cert:                   { file: ./secrets/bank-plugin/tls_cert }
+  bank_plugin_tls_key:                    { file: ./secrets/bank-plugin/tls_key }
+  bank_plugin_ca_cert:                    { file: ./secrets/bank-plugin/ca_cert }
+  psp_frontend_tls_cert:                  { file: ./secrets/psp-frontend/tls_cert }
+  psp_frontend_tls_key:                   { file: ./secrets/psp-frontend/tls_key }
+  psp_frontend_ca_cert:                   { file: ./secrets/psp-frontend/ca_cert }
+
+  bank_db_admin_password:                 { file: ./secrets/bank-db/db_admin_password }
+  bank_db_app_password:                   { file: ./secrets/bank-db/db_app_password }
+  bank_backend_db_app_password:           { file: ./secrets/bank-backend/db_app_password }
+  bank_backend_admin_initial_password:    { file: ./secrets/bank-backend/admin_initial_password }
+  bank_backend_partner_psp_key:           { file: ./secrets/bank-backend/partner_psp_key }
+  bank_backend_tls_cert:                  { file: ./secrets/bank-backend/tls_cert }
+  bank_backend_tls_key:                   { file: ./secrets/bank-backend/tls_key }
+  bank_backend_ca_cert:                   { file: ./secrets/bank-backend/ca_cert }
+  bank_frontend_tls_cert:                 { file: ./secrets/bank-frontend/tls_cert }
+  bank_frontend_tls_key:                  { file: ./secrets/bank-frontend/tls_key }
+  bank_frontend_ca_cert:                  { file: ./secrets/bank-frontend/ca_cert }

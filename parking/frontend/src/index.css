@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "../../../shared/ui-theme/neobrutalism.css";
+
+/* Akcenat parking sistema: plava. */
+:root {
+  --main: #88aaee;
+}

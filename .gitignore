@@ -1,0 +1,23 @@
+# Tajne i sertifikati
+infra/secrets/
+*.pem
+*.key
+*.p12
+.env
+
+# Java
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Expo
+node_modules/
+dist/
+.expo/
+*.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
