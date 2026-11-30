@@ -36,7 +36,7 @@ public class BankPaymentService {
         }
         BankCreated created = bank.create(new BankCreateRequest(merchantId, method, tx.amount(), tx.currency(),
                 tx.stan(), tx.pspTimestamp(), tx.expiresAt()));
-        return new StartPaymentResponse(created.paymentUrl(), created.paymentId());
+        return new StartPaymentResponse(created.paymentUrl(), created.paymentId(), created.expiresAt(), null, null, null);
     }
 
     public List<PluginResult> status(PluginTransaction tx) {
@@ -48,7 +48,7 @@ public class BankPaymentService {
             boolean cannotArriveAnymore = tx.expiresAt() != null
                     && Instant.now().isAfter(tx.expiresAt().plus(SIGNATURE_WINDOW));
             PluginResultStatus status = cannotArriveAnymore ? PluginResultStatus.EXPIRED : PluginResultStatus.PENDING;
-            return List.of(new PluginResult(tx.externalId(), status, null, null, null));
+            return List.of(new PluginResult(tx.externalId(), status, null, null, null, null, null, null, null, null));
         }
         return List.of(toResult(found.get()));
     }
@@ -65,11 +65,17 @@ public class BankPaymentService {
             case "EXPIRED" -> PluginResultStatus.EXPIRED;
             default -> PluginResultStatus.PENDING;
         };
+        boolean success = status == PluginResultStatus.SUCCESS;
         return new PluginResult(
                 s.paymentId(),
                 status,
-                status == PluginResultStatus.SUCCESS ? s.acquirerTimestamp() : null,
-                status == PluginResultStatus.SUCCESS ? s.globalTransactionId() : null,
+                success ? s.globalTransactionId() : null,
+                success ? s.acquirerTimestamp() : null,
+                success ? s.globalTransactionId() : null,
+                null,
+                null,
+                null,
+                null,
                 status == PluginResultStatus.FAILED ? s.failureReason() : null);
     }
 
