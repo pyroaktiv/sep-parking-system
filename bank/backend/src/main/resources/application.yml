@@ -1,6 +1,8 @@
 spring:
   application:
     name: bank-backend
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   config:
     import: optional:configtree:${SECRETS_DIR:/run/secrets}/
   datasource:
@@ -36,3 +38,7 @@ management:
     web:
       exposure:
         include: health
+
+bank:
+  public-url: ${BANK_PUBLIC_URL:https://bank.local:5175}
+  partner-key: ${partner_psp_key}

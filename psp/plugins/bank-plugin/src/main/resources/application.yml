@@ -1,6 +1,8 @@
 spring:
   application:
     name: bank-plugin
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   config:
     import: optional:configtree:${SECRETS_DIR:/run/secrets}/
   ssl:
@@ -29,3 +31,12 @@ management:
     web:
       exposure:
         include: health
+
+plugin:
+  public-url: ${BANK_PLUGIN_PUBLIC_URL:https://psp.local:8451}
+  bank-url: ${BANK_BASE_URL:https://bank.local:8443}
+  psp-core-url: ${PSP_CORE_URL:https://psp-core:8442}
+  bank-partner-code: ${BANK_PARTNER_CODE:PSP-01}
+  card-key: ${plugin_card_key}
+  qr-key: ${plugin_qr_key:}
+  bank-partner-key: ${bank_partner_key}

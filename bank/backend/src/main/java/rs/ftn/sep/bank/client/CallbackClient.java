@@ -1,0 +1,37 @@
+package rs.ftn.sep.bank.client;
+
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import rs.ftn.sep.bank.config.BankProperties;
+import rs.ftn.sep.bank.dto.PaymentStatusResponse;
+import rs.ftn.sep.bank.model.Partner;
+import rs.ftn.sep.security.hmac.HmacClientInterceptor;
+
+@Component
+public class CallbackClient {
+
+    private final BankProperties bank;
+    private final RestClient.Builder builder;
+
+    public CallbackClient(BankProperties bank, RestClient.Builder builder, SslBundles sslBundles) {
+        this.bank = bank;
+        this.builder = builder.requestFactory(ClientHttpRequestFactoryBuilder.jdk()
+                .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))));
+    }
+
+    public void send(Partner partner, PaymentStatusResponse body) {
+        builder.clone()
+                .requestInterceptor(new HmacClientInterceptor(partner.getCode(), bank.partnerKeyBytes()))
+                .build()
+                .post()
+                .uri(partner.getCallbackUrl())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+    }
+}

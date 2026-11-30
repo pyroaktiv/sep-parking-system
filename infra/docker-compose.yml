@@ -164,6 +164,9 @@ services:
       - { source: bank_backend_db_app_password, target: db_app_password }
       - { source: bank_backend_admin_initial_password, target: admin_initial_password }
       - { source: bank_backend_partner_psp_key, target: partner_psp_key }
+      - { source: bank_backend_pan_key_part_1, target: pan_key_part_1 }
+      - { source: bank_backend_pan_key_part_2, target: pan_key_part_2 }
+      - { source: bank_backend_cvk, target: cvk }
       - { source: bank_backend_tls_cert, target: tls_cert }
       - { source: bank_backend_tls_key, target: tls_key }
       - { source: bank_backend_ca_cert, target: ca_cert }
@@ -238,6 +241,9 @@ secrets:
   bank_backend_db_app_password:           { file: ./secrets/bank-backend/db_app_password }
   bank_backend_admin_initial_password:    { file: ./secrets/bank-backend/admin_initial_password }
   bank_backend_partner_psp_key:           { file: ./secrets/bank-backend/partner_psp_key }
+  bank_backend_pan_key_part_1:            { file: ./secrets/bank-backend/pan_key_part_1 }
+  bank_backend_pan_key_part_2:            { file: ./secrets/bank-backend/pan_key_part_2 }
+  bank_backend_cvk:                       { file: ./secrets/bank-backend/cvk }
   bank_backend_tls_cert:                  { file: ./secrets/bank-backend/tls_cert }
   bank_backend_tls_key:                   { file: ./secrets/bank-backend/tls_key }
   bank_backend_ca_cert:                   { file: ./secrets/bank-backend/ca_cert }

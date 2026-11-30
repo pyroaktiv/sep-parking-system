@@ -47,6 +47,11 @@ echo "HMAC: bank-plugin <-> banka (ključ partnera)"
 put   bank-backend partner_psp_key "$(key)"
 share partner_psp_key bank-backend bank-plugin bank_partner_key
 
+echo "Banka: ključ za pan_hash (dve komponente) i CVK"
+put bank-backend pan_key_part_1 "$(key)"
+put bank-backend pan_key_part_2 "$(key)"
+put bank-backend cvk "$(key)"
+
 # Direktorijumi ostaju 700 (vidi ih samo vlasnik na računaru), a fajlovi 644, jer Compose montira
 # fajl tajne sa istim pravima, a servisi u kontejneru ne rade kao root.
 chmod 700 */
