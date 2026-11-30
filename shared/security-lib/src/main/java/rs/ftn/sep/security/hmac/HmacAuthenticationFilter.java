@@ -21,11 +21,23 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
     public static final String ROLE_API_CLIENT = "ROLE_API_CLIENT";
 
     private final String pathPrefix;
-    private final Function<String, byte[]> keyForClient;
+    private final Function<String, List<byte[]>> keysForClient;
 
     public HmacAuthenticationFilter(String pathPrefix, Function<String, byte[]> keyForClient) {
+        this(keyForClient.andThen(key -> key == null ? List.<byte[]>of() : List.of(key)), pathPrefix);
+    }
+
+    private HmacAuthenticationFilter(Function<String, List<byte[]>> keysForClient, String pathPrefix) {
         this.pathPrefix = pathPrefix;
-        this.keyForClient = keyForClient;
+        this.keysForClient = keysForClient;
+    }
+
+    /**
+     * Filter koji za jednog klijenta prihvata više važećih ključeva, npr. stari i novi API ključ
+     * tokom rotacije (PCI DSS 8.6.3).
+     */
+    public static HmacAuthenticationFilter withKeys(String pathPrefix, Function<String, List<byte[]>> keysForClient) {
+        return new HmacAuthenticationFilter(keysForClient, pathPrefix);
     }
 
     @Override
@@ -42,8 +54,10 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
                 ? request.getRequestURI()
                 : request.getRequestURI() + "?" + request.getQueryString();
 
-        boolean valid = clientId != null && Hmac.verify(keyForClient.apply(clientId), request.getMethod(), path,
-                request.getHeader(Hmac.HEADER_TIMESTAMP), body, request.getHeader(Hmac.HEADER_SIGNATURE));
+        String timestamp = request.getHeader(Hmac.HEADER_TIMESTAMP);
+        String signature = request.getHeader(Hmac.HEADER_SIGNATURE);
+        boolean valid = clientId != null && keysForClient.apply(clientId).stream()
+                .anyMatch(key -> Hmac.verify(key, request.getMethod(), path, timestamp, body, signature));
         if (!valid) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;

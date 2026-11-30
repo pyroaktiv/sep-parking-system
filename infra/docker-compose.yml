@@ -99,10 +99,15 @@ services:
   psp-core:
     <<: *spring
     build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: psp/core } }
+    environment:
+      <<: *spring-env
+      PSP_MERCHANT_ID: ${PSP_MERCHANT_ID}
+      PARKING_PUBLIC_URL: ${PARKING_PUBLIC_URL}
     depends_on: { psp-db: { condition: service_healthy } }
     ports: ["8442:8442"]          # API za prodavce, interni API za plug-inove
     secrets:
       - { source: psp_core_db_app_password, target: db_app_password }
+      - { source: psp_core_secrets_key, target: secrets_key }
       - { source: psp_core_admin_initial_password, target: admin_initial_password }
       - { source: psp_core_merchant_parking_api_key, target: merchant_parking_api_key }
       - { source: psp_core_plugin_card_key, target: plugin_card_key }
@@ -219,6 +224,7 @@ secrets:
   psp_db_admin_password:                  { file: ./secrets/psp-db/db_admin_password }
   psp_db_app_password:                    { file: ./secrets/psp-db/db_app_password }
   psp_core_db_app_password:               { file: ./secrets/psp-core/db_app_password }
+  psp_core_secrets_key:                   { file: ./secrets/psp-core/secrets_key }
   psp_core_admin_initial_password:        { file: ./secrets/psp-core/admin_initial_password }
   psp_core_merchant_parking_api_key:      { file: ./secrets/psp-core/merchant_parking_api_key }
   psp_core_plugin_card_key:               { file: ./secrets/psp-core/plugin_card_key }

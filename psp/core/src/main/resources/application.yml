@@ -1,6 +1,8 @@
 spring:
   application:
     name: psp-core
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   config:
     import: optional:configtree:${SECRETS_DIR:/run/secrets}/
   datasource:
@@ -10,6 +12,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    open-in-view: false
   ssl:
     bundle:
       pem:
@@ -30,9 +33,34 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+  servlet:
+    session:
+      timeout: 15m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: strict
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+psp:
+  # Adresa checkout stranice (psp-frontend); na nju PSP šalje kupca.
+  checkout-url: ${PSP_PUBLIC_URL:https://psp.local:5174}/checkout
+  # AES-256 ključ (base64) kojim se šifruju HMAC tajne u bazi.
+  secrets-key: ${secrets_key}
+  admin-initial-password: ${admin_initial_password}
+  # Početni podaci: prodavac parkinga i plug-inovi CARD i QR (bank-plugin).
+  # Upisuju se samo ako u bazi još ne postoje i ako postoji njihova tajna.
+  seed:
+    parking-merchant-code: ${PSP_MERCHANT_ID:PARKING-NS-01}
+    parking-api-key: ${merchant_parking_api_key:}
+    parking-backend-url: ${PARKING_BACKEND_URL:https://parking.local:8441}
+    parking-public-url: ${PARKING_PUBLIC_URL:https://parking.local:5173}
+    bank-plugin-url: ${BANK_PLUGIN_URL:https://bank-plugin:8451}
+    bank-merchant-id: ${BANK_MERCHANT_ID:BANK-MERCH-0001}
+    plugin-card-key: ${plugin_card_key:}
+    plugin-qr-key: ${plugin_qr_key:}

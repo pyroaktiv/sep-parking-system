@@ -1,16 +1,36 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Route, Routes } from "react-router-dom";
+import { CheckoutLayout, PortalLayout } from "@/components/Layout";
+import { HomeRedirect, RequireAuth } from "@/auth";
+import { CheckoutPage } from "@/pages/CheckoutPage";
+import { ReturnPage } from "@/pages/ReturnPage";
+import { ChangePasswordPage, LoginPage } from "@/pages/AuthPages";
+import { TransactionsPage } from "@/pages/TransactionsPage";
+import { AdminClientsPage } from "@/pages/admin/AdminClientsPage";
+import { AdminClientPage } from "@/pages/admin/AdminClientPage";
+import { AdminMethodsPage } from "@/pages/admin/AdminMethodsPage";
+import { ClientMerchantsPage } from "@/pages/client/ClientMerchantsPage";
 
 export default function App() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-3xl">
-            <span className="rounded-base border-2 border-border bg-main px-2 shadow-shadow">P</span> PSP
-          </CardTitle>
-        </CardHeader>
-        <CardContent>Kostur aplikacije. Vlasnik: Igor (student 1): checkout, klijentski i administratorski portal.</CardContent>
-      </Card>
-    </main>
+    <Routes>
+      {/* Checkout za kupca: bez prijave, transakciju identifikuje slučajan UUID iz linka. */}
+      <Route element={<CheckoutLayout />}>
+        <Route path="/checkout/povratak" element={<ReturnPage />} />
+        <Route path="/checkout/:id" element={<CheckoutPage />} />
+      </Route>
+
+      {/* Portal za administratora PSP-a i korisnike klijenata. */}
+      <Route element={<PortalLayout />}>
+        <Route path="/prijava" element={<LoginPage />} />
+        <Route path="/lozinka" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
+        <Route path="/admin/klijenti" element={<RequireAuth role="ADMIN"><AdminClientsPage /></RequireAuth>} />
+        <Route path="/admin/klijenti/:clientId" element={<RequireAuth role="ADMIN"><AdminClientPage /></RequireAuth>} />
+        <Route path="/admin/metode" element={<RequireAuth role="ADMIN"><AdminMethodsPage /></RequireAuth>} />
+        <Route path="/admin/transakcije" element={<RequireAuth role="ADMIN"><TransactionsPage scope="admin" /></RequireAuth>} />
+        <Route path="/portal" element={<RequireAuth role="CLIENT"><ClientMerchantsPage /></RequireAuth>} />
+        <Route path="/portal/transakcije" element={<RequireAuth role="CLIENT"><TransactionsPage scope="client" /></RequireAuth>} />
+        <Route path="*" element={<HomeRedirect />} />
+      </Route>
+    </Routes>
   );
 }

@@ -33,6 +33,9 @@ for svc in parking-backend psp-core bank-backend; do
   put "$svc" admin_initial_password "$(password)"
 done
 
+echo "PSP: ključ za šifrovanje tajni u bazi (AES-256-GCM)"
+put psp-core secrets_key "$(key)"
+
 echo "HMAC: parking <-> PSP (API ključ prodavca parkinga)"
 put   parking-backend psp_hmac_key "$(key)"
 share psp_hmac_key parking-backend psp-core merchant_parking_api_key

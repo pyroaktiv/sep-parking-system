@@ -1,0 +1,67 @@
+package rs.ftn.sep.psp.config;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import rs.ftn.sep.psp.service.KeyService;
+import rs.ftn.sep.security.hmac.HmacAuthenticationFilter;
+
+/**
+ * Tri vrste pristupa (PCI DSS 7): prodavci i plug-inovi potpisuju zahteve HMAC-om (O12), osoblje se
+ * prijavljuje serverskom sesijom (O18), a checkout je javan i zaštićen slučajnim UUID-om u linku.
+ * Sve što nije izričito dozvoljeno je zabranjeno (7.3.3).
+ */
+@Configuration
+@RequiredArgsConstructor
+public class SecurityConfig {
+
+    public static final String PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED";
+
+    private final KeyService keys;
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // X-Client-Id je MERCHANT_ID prodavca, odnosno šifra plug-ina; svaki prefiks ima svoj izvor ključeva.
+        var merchantSignature = HmacAuthenticationFilter.withKeys("/api/v1/", keys::merchantKeys);
+        var pluginSignature = HmacAuthenticationFilter.withKeys("/internal/", keys::pluginKeys);
+
+        http
+            .addFilterBefore(merchantSignature, AuthorizationFilter.class)
+            .addFilterBefore(pluginSignature, AuthorizationFilter.class)
+            .csrf(csrf -> csrf.spa().ignoringRequestMatchers("/api/v1/**", "/internal/**", "/api/checkout/**"))
+            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .logout(logout -> logout
+                .logoutUrl("/api/auth/logout")
+                .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/actuator/health", "/error").permitAll()
+                .requestMatchers("/api/auth/csrf", "/api/auth/login").permitAll()
+                .requestMatchers("/api/checkout/**").permitAll()
+                .requestMatchers("/api/v1/**", "/internal/**").hasAuthority(HmacAuthenticationFilter.ROLE_API_CLIENT)
+                .requestMatchers("/api/auth/**").authenticated()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/client/**").hasRole("CLIENT")
+                .anyRequest().denyAll());
+        return http.build();
+    }
+}
