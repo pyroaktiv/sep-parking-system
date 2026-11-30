@@ -1,16 +1,14 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Route, Routes } from "react-router-dom";
+import { Layout } from "@/components/Layout";
+import { PaymentPage } from "@/pages/PaymentPage";
 
 export default function App() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-16">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-3xl">
-            <span className="rounded-base border-2 border-border bg-main px-2 shadow-shadow">B</span> Banka
-          </CardTitle>
-        </CardHeader>
-        <CardContent>Kostur aplikacije. Vlasnik: Aleksandra (student 2) i Milica (student 4): forma za karticu, QR kod, administracija.</CardContent>
-      </Card>
-    </main>
+    <Layout>
+      <Routes>
+        <Route path="/pay/:paymentId" element={<PaymentPage />} />
+        <Route path="*" element={<p className="mx-auto max-w-md font-heading">Stranica ne postoji.</p>} />
+      </Routes>
+    </Layout>
   );
 }
