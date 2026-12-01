@@ -20,6 +20,16 @@ echo "127.0.0.1 parking.local psp.local bank.local" | sudo tee -a /etc/hosts
 cd infra && docker compose up --build
 ```
 
+`generate-secrets.sh` dodaje samo tajne koje nedostaju, pa se posle izmene spiska tajni (npr. nov
+`psp-core/secrets_key`) samo ponovo pokrene.
+
+## PSP portal
+
+`https://psp.local:5174/prijava`, korisnik `admin`, početna lozinka je u
+`infra/secrets/psp-core/admin_initial_password` i menja se pri prvoj prijavi. Prodavac parkinga
+(`PARKING-NS-01`) i plug-inovi `CARD` i `QR` upisuju se pri prvom pokretanju psp-core-a; `QR` je
+isključen dok plug-in ne bude spreman i uključuje se u portalu klijenta.
+
 ## Razvoj frontenda
 
 ```bash
