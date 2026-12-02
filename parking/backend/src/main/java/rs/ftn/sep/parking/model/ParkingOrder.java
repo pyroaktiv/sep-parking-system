@@ -7,7 +7,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
@@ -15,8 +17,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
+@Table(indexes = @Index(name = "parking_order_status_expires_at", columnList = "status, expires_at"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -62,23 +66,35 @@ public class ParkingOrder {
     private String currency;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 10)
     private OrderStatus status = OrderStatus.PENDING;
 
+    @Column(length = 30)
     private String failureReason;
+
+    @Column(nullable = false)
+    private Instant expiresAt;
 
     private UUID pspTransactionId;
 
+    @Column(columnDefinition = "text")
     private String checkoutUrl;
 
+    @Column(length = 20)
     private String paymentMethod;
 
+    @Column(length = 40)
     private String globalTransactionId;
 
     private Instant paidAt;
 
     @CreationTimestamp
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
 
     @Version
     private long version;

@@ -10,6 +10,7 @@ export interface Me {
 
 export interface Zone {
   id: string;
+  code: string;
   name: string;
   type: "ZONE" | "LOCATION";
   address: string | null;
@@ -55,6 +56,7 @@ export interface Order {
   amount: number;
   currency: string;
   checkoutUrl: string | null;
+  expiresAt: string;
   paymentMethod: string | null;
   globalTransactionId: string | null;
   createdAt: string;

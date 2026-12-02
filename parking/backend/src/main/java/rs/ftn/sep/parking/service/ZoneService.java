@@ -66,6 +66,11 @@ public class ZoneService {
         if (request.type() == ZoneType.LOCATION && address == null) {
             throw ApiException.badRequest("ADDRESS_REQUIRED", "Lokacija mora imati adresu.");
         }
+        String code = request.code().toUpperCase();
+        zones.findByCode(code).filter(other -> !other.getId().equals(zone.getId())).ifPresent(other -> {
+            throw ApiException.conflict("ZONE_CODE_TAKEN", "Zona sa ovom šifrom već postoji.");
+        });
+        zone.setCode(code);
         zone.setName(request.name().trim());
         zone.setType(request.type());
         zone.setAddress(address);

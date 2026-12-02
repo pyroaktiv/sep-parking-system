@@ -1,5 +1,6 @@
 package rs.ftn.sep.parking.client;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
@@ -16,15 +17,18 @@ import rs.ftn.sep.security.hmac.HmacClientInterceptor;
 @Component
 public class PspClient {
 
-    private final PspProperties props;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
+
     private final RestClient rest;
 
     public PspClient(PspProperties props, RestClient.Builder builder, SslBundles sslBundles) {
-        this.props = props;
         this.rest = builder
                 .baseUrl(props.baseUrl())
                 .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
-                        .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))))
+                        .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))
+                                .withConnectTimeout(CONNECT_TIMEOUT)
+                                .withReadTimeout(READ_TIMEOUT)))
                 .requestInterceptor(new HmacClientInterceptor(props.merchantId(), props.hmacKeyBytes()))
                 .build();
     }
@@ -32,7 +36,7 @@ public class PspClient {
     public PspInitResponse initPayment(ParkingOrder order, String description) {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         var request = new PspInitRequest(order.getId(), now, order.getAmount(), order.getCurrency(), description,
-                now.plus(props.orderTtl()));
+                order.getExpiresAt());
         return rest.post()
                 .uri("/api/v1/payments")
                 .body(request)

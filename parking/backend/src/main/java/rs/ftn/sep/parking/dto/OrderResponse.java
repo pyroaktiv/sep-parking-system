@@ -20,6 +20,7 @@ public record OrderResponse(
         long amount,
         String currency,
         String checkoutUrl,
+        Instant expiresAt,
         String paymentMethod,
         String globalTransactionId,
         Instant createdAt,
@@ -29,11 +30,12 @@ public record OrderResponse(
 
     public static OrderResponse from(ParkingOrder o) {
         ParkingSession s = o.getSession();
+        boolean canContinue = o.getStatus() == OrderStatus.PENDING && o.getExpiresAt().isAfter(Instant.now());
         return new OrderResponse(o.getId(), o.getStatus(), o.getFailureReason(),
                 o.getZone().getId(), o.getZone().getName(), o.getZone().getColor(),
                 o.getVehicle().getId(), o.getVehicle().getPlate(),
                 o.getUnits(), o.getUnits() * o.getUnitMinutes(), o.getAmount(), o.getCurrency(),
-                o.getCheckoutUrl(), o.getPaymentMethod(), o.getGlobalTransactionId(),
+                canContinue ? o.getCheckoutUrl() : null, o.getExpiresAt(), o.getPaymentMethod(), o.getGlobalTransactionId(),
                 o.getCreatedAt(), o.getPaidAt(),
                 s == null ? null : s.getStartsAt(), s == null ? null : s.getEndsAt());
     }

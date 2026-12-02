@@ -12,6 +12,7 @@ import { duration, money } from "@/lib/format";
 import { useZones } from "./ZonesPage";
 
 type ZoneForm = {
+  code: string;
   name: string;
   type: Zone["type"];
   address: string;
@@ -27,13 +28,13 @@ type ZoneForm = {
 };
 
 const empty: ZoneForm = {
-  name: "", type: "ZONE", address: "", color: "#F5C400", regularUnitMinutes: "60", regularUnitPrice: "",
+  code: "", name: "", type: "ZONE", address: "", color: "#F5C400", regularUnitMinutes: "60", regularUnitPrice: "",
   maxRegularUnits: "1", extendedUnitMinutes: "30", extendedUnitPrice: "", maxExtendedUnits: "0", billingStart: "07:00", billingEnd: "21:00",
 };
 
 function toForm(z: Zone): ZoneForm {
   return {
-    name: z.name, type: z.type, address: z.address ?? "", color: z.color,
+    code: z.code, name: z.name, type: z.type, address: z.address ?? "", color: z.color,
     regularUnitMinutes: String(z.regularUnitMinutes), regularUnitPrice: String(z.regularUnitPrice / 100),
     maxRegularUnits: String(z.maxRegularUnits), extendedUnitMinutes: String(z.extendedUnitMinutes),
     extendedUnitPrice: String(z.extendedUnitPrice / 100), maxExtendedUnits: String(z.maxExtendedUnits),
@@ -43,7 +44,7 @@ function toForm(z: Zone): ZoneForm {
 
 function toRequest(f: ZoneForm) {
   return {
-    name: f.name, type: f.type, address: f.address || null, color: f.color,
+    code: f.code.toUpperCase(), name: f.name, type: f.type, address: f.address || null, color: f.color,
     regularUnitMinutes: Number(f.regularUnitMinutes), regularUnitPrice: Math.round(Number(f.regularUnitPrice) * 100),
     maxRegularUnits: Number(f.maxRegularUnits), extendedUnitMinutes: Number(f.extendedUnitMinutes),
     extendedUnitPrice: Math.round(Number(f.extendedUnitPrice) * 100), maxExtendedUnits: Number(f.maxExtendedUnits),
@@ -97,6 +98,9 @@ export function AdminZonesPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <FormField id="code" label="Šifra (npr. ZONA_II)">
+              <Input id="code" value={form.code} onChange={set("code")} maxLength={20} pattern="[A-Za-z0-9_]{2,20}" required />
+            </FormField>
             <FormField id="name" label="Naziv">
               <Input id="name" value={form.name} onChange={set("name")} maxLength={100} required />
             </FormField>
@@ -171,7 +175,7 @@ export function AdminZonesPage() {
             <TableRow key={z.id}>
               <TableCell>
                 <ZoneTag name={z.name} color={z.color} />
-                {z.address && <p className="mt-1 text-xs">{z.address}</p>}
+                <p className="mt-1 text-xs">{z.code}{z.address && ` · ${z.address}`}</p>
               </TableCell>
               <TableCell>{duration(z.regularUnitMinutes)} · {money(z.regularUnitPrice, z.currency)}</TableCell>
               <TableCell>{duration(z.maxRegularUnits * z.regularUnitMinutes)}</TableCell>
