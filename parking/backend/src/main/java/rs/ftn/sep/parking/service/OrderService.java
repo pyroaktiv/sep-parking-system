@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import rs.ftn.sep.parking.client.PspClient;
 import rs.ftn.sep.parking.config.PspProperties;
@@ -79,13 +80,21 @@ public class OrderService {
             order.setPspTransactionId(response.pspTransactionId());
             order.setCheckoutUrl(response.checkoutUrl());
             return orders.save(order);
+        } catch (HttpClientErrorException e) {
+            fail(order, "ERROR");
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "PSP_REJECTED",
+                    "Servis za plaćanje je odbio zahtev. Pokušajte ponovo kasnije.");
         } catch (RestClientException e) {
-            order.setStatus(OrderStatus.FAILED);
-            order.setFailureReason("PSP_UNAVAILABLE");
-            orders.save(order);
+            fail(order, "PSP_UNAVAILABLE");
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PSP_UNAVAILABLE",
                     "Servis za plaćanje trenutno nije dostupan.");
         }
+    }
+
+    private void fail(ParkingOrder order, String reason) {
+        order.setStatus(OrderStatus.FAILED);
+        order.setFailureReason(reason);
+        orders.save(order);
     }
 
     private static ApiException orderInProgress() {

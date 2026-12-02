@@ -1,5 +1,6 @@
 package rs.ftn.sep.parking.client;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
@@ -16,13 +17,18 @@ import rs.ftn.sep.security.hmac.HmacClientInterceptor;
 @Component
 public class PspClient {
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
+
     private final RestClient rest;
 
     public PspClient(PspProperties props, RestClient.Builder builder, SslBundles sslBundles) {
         this.rest = builder
                 .baseUrl(props.baseUrl())
                 .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
-                        .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))))
+                        .build(HttpClientSettings.ofSslBundle(sslBundles.getBundle("client"))
+                                .withConnectTimeout(CONNECT_TIMEOUT)
+                                .withReadTimeout(READ_TIMEOUT)))
                 .requestInterceptor(new HmacClientInterceptor(props.merchantId(), props.hmacKeyBytes()))
                 .build();
     }
