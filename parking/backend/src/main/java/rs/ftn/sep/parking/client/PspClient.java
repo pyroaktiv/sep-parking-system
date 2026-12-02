@@ -16,11 +16,9 @@ import rs.ftn.sep.security.hmac.HmacClientInterceptor;
 @Component
 public class PspClient {
 
-    private final PspProperties props;
     private final RestClient rest;
 
     public PspClient(PspProperties props, RestClient.Builder builder, SslBundles sslBundles) {
-        this.props = props;
         this.rest = builder
                 .baseUrl(props.baseUrl())
                 .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
@@ -32,7 +30,7 @@ public class PspClient {
     public PspInitResponse initPayment(ParkingOrder order, String description) {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         var request = new PspInitRequest(order.getId(), now, order.getAmount(), order.getCurrency(), description,
-                now.plus(props.orderTtl()));
+                order.getExpiresAt());
         return rest.post()
                 .uri("/api/v1/payments")
                 .body(request)

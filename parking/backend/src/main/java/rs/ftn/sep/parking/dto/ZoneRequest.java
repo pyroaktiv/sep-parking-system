@@ -9,6 +9,7 @@ import java.time.LocalTime;
 import rs.ftn.sep.parking.model.ZoneType;
 
 public record ZoneRequest(
+        @NotBlank @Pattern(regexp = "^[A-Za-z0-9_]{2,20}$") String code,
         @NotBlank @Size(max = 100) String name,
         @NotNull ZoneType type,
         @Size(max = 200) String address,

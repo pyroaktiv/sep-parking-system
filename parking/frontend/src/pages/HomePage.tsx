@@ -69,6 +69,7 @@ function PendingCard({ order }: { order: Order }) {
       <div>
         <p className="font-heading text-lg">Plaćanje u toku</p>
         <p className="text-sm">{order.zoneName} · {order.plate} · {money(order.amount, order.currency)}</p>
+        {order.checkoutUrl && <p className="text-sm">Rok za plaćanje: {formatTime(order.expiresAt)}</p>}
       </div>
       {order.checkoutUrl ? (
         <a href={order.checkoutUrl} className={buttonVariants({ variant: "neutral" })}>Nastavi plaćanje</a>

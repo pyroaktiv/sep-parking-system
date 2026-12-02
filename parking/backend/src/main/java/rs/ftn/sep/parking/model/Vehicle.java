@@ -6,10 +6,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Getter
@@ -27,6 +29,12 @@ public class Vehicle {
     @Column(nullable = false, length = 15)
     private String plate;
 
-    @Column(nullable = false)
-    private boolean active = true;
+    @Column(nullable = false, length = 12)
+    private String plateNormalized;
+
+    private Instant deletedAt;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 }
