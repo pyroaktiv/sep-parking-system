@@ -14,6 +14,7 @@ import rs.ftn.sep.bank.dto.CreatePaymentRequest;
 import rs.ftn.sep.bank.dto.PaymentRequestCreated;
 import rs.ftn.sep.bank.dto.PaymentStatusResponse;
 import rs.ftn.sep.bank.model.Merchant;
+import rs.ftn.sep.bank.model.PaymentMethod;
 import rs.ftn.sep.bank.model.PaymentRequest;
 import rs.ftn.sep.bank.model.PaymentRequestStatus;
 import rs.ftn.sep.bank.repository.MerchantRepository;
@@ -29,6 +30,7 @@ public class PaymentRequestService {
     private final PaymentRequestRepository paymentRequests;
     private final AuditService audit;
     private final BankProperties bank;
+    private final QrRequestService qrRequests;
 
     @Transactional
     public PaymentRequestCreated create(String partnerCode, CreatePaymentRequest request) {
@@ -61,6 +63,9 @@ public class PaymentRequestService {
         pr.setAmount(request.amount());
         pr.setCurrency(request.currency());
         pr.setExpiresAt(request.expiresAt().isBefore(maxExpiry) ? request.expiresAt() : maxExpiry);
+        if (pr.getMethod() == PaymentMethod.QR) {
+            qrRequests.prepare(pr);
+        }
         paymentRequests.save(pr);
 
         audit.log("PARTNER", partnerCode, "PAYMENT_REQUEST_CREATED", "PAYMENT_REQUEST", pr.getId().toString(), "SUCCESS",

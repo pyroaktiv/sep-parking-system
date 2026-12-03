@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44" width="64" height="44">
+  <rect x="2" y="2" width="60" height="40" rx="6" fill="#5dd39e" stroke="#000" stroke-width="3"/>
+  <rect x="9" y="8" width="12" height="12" fill="#fff" stroke="#000" stroke-width="3"/>
+  <rect x="13" y="12" width="4" height="4" fill="#000"/>
+  <rect x="9" y="24" width="12" height="12" fill="#fff" stroke="#000" stroke-width="3"/>
+  <rect x="13" y="28" width="4" height="4" fill="#000"/>
+  <rect x="25" y="8" width="12" height="12" fill="#fff" stroke="#000" stroke-width="3"/>
+  <rect x="29" y="12" width="4" height="4" fill="#000"/>
+  <rect x="26" y="26" width="4" height="4" fill="#000"/>
+  <rect x="32" y="31" width="4" height="4" fill="#000"/>
+  <rect x="26" y="33" width="4" height="4" fill="#000"/>
+  <text x="49" y="27" font-family="Arial, sans-serif" font-size="9" font-weight="700" text-anchor="middle">IPS</text>
+</svg>
