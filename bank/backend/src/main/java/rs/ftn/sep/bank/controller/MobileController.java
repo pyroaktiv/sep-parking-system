@@ -28,10 +28,6 @@ import rs.ftn.sep.bank.model.BankUser;
 import rs.ftn.sep.bank.service.MobileAuthService;
 import rs.ftn.sep.bank.service.QrPaymentService;
 
-/**
- * API mobilne aplikacije banke: prijava, računi, provera skeniranog QR koda i plaćanje. Sesija je na
- * serveru, a aplikacija je nosi u zaglavlju X-Auth-Token (O18).
- */
 @RestController
 @RequestMapping("/api/mobile")
 @RequiredArgsConstructor

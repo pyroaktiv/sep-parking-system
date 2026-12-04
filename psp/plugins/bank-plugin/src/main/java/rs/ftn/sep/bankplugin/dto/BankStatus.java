@@ -1,5 +1,6 @@
 package rs.ftn.sep.bankplugin.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 public record BankStatus(
@@ -10,5 +11,8 @@ public record BankStatus(
         String status,
         String failureReason,
         String globalTransactionId,
-        Instant acquirerTimestamp) {
+        Instant acquirerTimestamp,
+        Long chargedAmount,
+        String chargedCurrency,
+        BigDecimal exchangeRate) {
 }

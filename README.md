@@ -42,3 +42,7 @@ Posle izmene backenda:
 ```bash
 docker compose up -d --build parking-backend
 ```
+
+## Mobilna aplikacija banke
+
+Pokretanje je u [`bank/mobile/README.md`](bank/mobile/README.md).

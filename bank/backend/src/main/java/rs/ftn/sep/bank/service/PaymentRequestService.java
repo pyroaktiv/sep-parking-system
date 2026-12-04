@@ -96,7 +96,8 @@ public class PaymentRequestService {
                 ? PaymentRequestStatus.EXPIRED
                 : pr.getStatus();
         return new PaymentStatusResponse(pr.getMethod(), pr.getId(), pr.getStan(), pr.getPspTimestamp(), status,
-                pr.getFailureReason(), pr.getGlobalTransactionId(), pr.getAcquirerTimestamp());
+                pr.getFailureReason(), pr.getGlobalTransactionId(), pr.getAcquirerTimestamp(),
+                pr.getChargedAmount(), pr.getChargedCurrency(), pr.getExchangeRate());
     }
 
     private PaymentRequestCreated created(PaymentRequest pr) {
