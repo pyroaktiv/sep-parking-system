@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CardBrands } from "@/components/CardBrands";
+import { QrPayment } from "@/components/QrPayment";
 import { ErrorBox } from "@/components/Layout";
 import { ApiError, cancelPayment, getPayment, payWithCard, type PaymentPage as Page, type PaymentResult } from "@/api/client";
 import { brandOf, digitsOnly, expiryError, formatExpiry, formatPan, luhnValid } from "@/lib/card";
@@ -28,6 +29,9 @@ export function PaymentPage() {
   if (result) return <ResultCard status={result.status} reason={result.failureReason} redirectUrl={result.redirectUrl} />;
   if (page.status !== "CREATED" && page.redirectUrl) {
     return <ResultCard status={page.status} reason={null} redirectUrl={page.redirectUrl} />;
+  }
+  if (page.method === "QR") {
+    return <QrPayment page={page} onUpdate={setPage} onResult={setResult} />;
   }
   if (page.method !== "CARD") {
     return <Centered><ErrorBox message="Ovaj način plaćanja nije podržan na ovoj stranici." /></Centered>;

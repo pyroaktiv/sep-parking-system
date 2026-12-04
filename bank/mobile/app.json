@@ -18,10 +18,26 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "rs.ftn.sep.bankmobile"
+      "package": "rs.ftn.sep.bankmobile",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kamera je potrebna za skeniranje IPS QR koda za plaćanje.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "./plugins/withLocalCa"
+    ]
   }
 }

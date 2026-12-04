@@ -14,4 +14,6 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
     Optional<PaymentRequest> findByMerchantAndStanAndPspTimestamp(Merchant merchant, String stan, Instant pspTimestamp);
 
     List<PaymentRequest> findByStatusAndExpiresAtBefore(PaymentRequestStatus status, Instant now);
+
+    Optional<PaymentRequest> findByQrReference(String qrReference);
 }

@@ -1,5 +1,6 @@
 package rs.ftn.sep.bankplugin.service;
 
+import java.math.BigInteger;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -72,9 +73,9 @@ public class BankPaymentService {
                 success ? s.globalTransactionId() : null,
                 success ? s.acquirerTimestamp() : null,
                 success ? s.globalTransactionId() : null,
-                null,
-                null,
-                null,
+                success && s.chargedAmount() != null ? BigInteger.valueOf(s.chargedAmount()) : null,
+                success ? s.chargedCurrency() : null,
+                success ? s.exchangeRate() : null,
                 null,
                 status == PluginResultStatus.FAILED ? s.failureReason() : null);
     }
