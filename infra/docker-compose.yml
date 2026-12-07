@@ -2,7 +2,8 @@
 # Pre prvog pokretanja:         ./generate-secrets.sh && ./certs/make-certs.sh && cp .env.example .env
 #
 # Tri sistema, svaki sa svojom bazom:
-#  - Baza je samo na internoj mreži svog sistema (internal: true) i nema objavljen port.
+#  - Backend do baze ide samo preko interne mreže svog sistema (internal: true).
+#    Port baze je objavljen samo na 127.0.0.1, radi pregleda (pgAdmin): 5433 parking, 5434 psp, 5435 banka.
 #  - Sistemi međusobno komuniciraju samo preko objavljenih HTTPS portova, kao preko interneta
 #    (parking.local, psp.local, bank.local -> extra_hosts). Na 2 računara se u .env menja samo IP.
 #  - Tajne su Docker secrets: svaki servis vidi samo svoje, na /run/secrets/<ime>.
@@ -45,8 +46,10 @@ services:
     secrets:
       - { source: parking_db_admin_password, target: db_admin_password }
       - { source: parking_db_app_password, target: db_app_password }
+    ports: ["127.0.0.1:5433:5432"]
     networks:
       parking-internal: { aliases: [db] }
+      db-access: {}
 
   parking-backend:
     <<: *spring
@@ -93,8 +96,10 @@ services:
     secrets:
       - { source: psp_db_admin_password, target: db_admin_password }
       - { source: psp_db_app_password, target: db_app_password }
+    ports: ["127.0.0.1:5434:5432"]
     networks:
       psp-internal: { aliases: [db] }
+      db-access: {}
 
   psp-core:
     <<: *spring
@@ -157,8 +162,10 @@ services:
     secrets:
       - { source: bank_db_admin_password, target: db_admin_password }
       - { source: bank_db_app_password, target: db_app_password }
+    ports: ["127.0.0.1:5435:5432"]
     networks:
       bank-internal: { aliases: [db] }
+      db-access: {}
 
   bank-backend:
     <<: *spring
@@ -201,6 +208,8 @@ networks:
   parking-net: {}
   psp-net: {}
   bank-net: {}
+  # Samo da bi port baze bio dostupan sa računara (Docker ne objavljuje port na internal mreži).
+  db-access: {}
 
 volumes:
   parking-db: {}
