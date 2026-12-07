@@ -19,6 +19,7 @@ import rs.ftn.sep.security.hmac.HmacAuthenticationFilter;
 public class SecurityConfig {
 
     private static final String LOGO = "/card/logo.svg";
+    private static final String QR_LOGO = "/qr/logo.svg";
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, PluginProperties props) throws Exception {
@@ -31,7 +32,7 @@ public class SecurityConfig {
             @Override
             protected boolean shouldNotFilter(HttpServletRequest request) {
                 String uri = request.getRequestURI();
-                return uri.startsWith("/actuator/") || uri.equals("/error") || uri.equals(LOGO);
+                return uri.startsWith("/actuator/") || uri.equals("/error") || uri.equals(LOGO) || uri.equals(QR_LOGO);
             }
         };
 
@@ -41,8 +42,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health", "/error", LOGO).permitAll()
-                .requestMatchers("/card/**", "/callback").hasAuthority(HmacAuthenticationFilter.ROLE_API_CLIENT)
+                .requestMatchers("/actuator/health", "/error", LOGO, QR_LOGO).permitAll()
+                .requestMatchers("/card/**", "/qr/**", "/callback").hasAuthority(HmacAuthenticationFilter.ROLE_API_CLIENT)
                 .anyRequest().denyAll());
         return http.build();
     }

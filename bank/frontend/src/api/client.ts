@@ -47,3 +47,18 @@ export const payWithCard = (id: string, form: CardForm) =>
   request<PaymentResult>(`/api/pay/${id}`, { method: "POST", body: JSON.stringify(form) });
 
 export const cancelPayment = (id: string) => request<PaymentResult>(`/api/pay/${id}/cancel`, { method: "POST" });
+
+export interface QrPage {
+  paymentId: string;
+  payload: string;
+  merchantName: string;
+  accountNumber: string;
+  amount: number;
+  currency: string;
+  chargedAmount: number;
+  chargedCurrency: string;
+  exchangeRate: number | null;
+  expiresAt: string;
+}
+
+export const getQr = (id: string) => request<QrPage>(`/api/pay/${id}/qr`);
