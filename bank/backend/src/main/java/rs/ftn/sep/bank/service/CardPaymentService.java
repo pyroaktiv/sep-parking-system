@@ -1,16 +1,10 @@
 package rs.ftn.sep.bank.service;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +17,6 @@ import rs.ftn.sep.bank.model.CardStatus;
 import rs.ftn.sep.bank.model.PaymentMethod;
 import rs.ftn.sep.bank.model.PaymentRequest;
 import rs.ftn.sep.bank.model.PaymentRequestStatus;
-import rs.ftn.sep.bank.repository.AccountRepository;
 import rs.ftn.sep.bank.repository.CardRepository;
 import rs.ftn.sep.bank.repository.PaymentRequestRepository;
 
@@ -31,15 +24,11 @@ import rs.ftn.sep.bank.repository.PaymentRequestRepository;
 @RequiredArgsConstructor
 public class CardPaymentService {
 
-    private static final DateTimeFormatter GT_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
-
     private final PaymentRequestRepository paymentRequests;
     private final CardRepository cards;
-    private final AccountRepository accounts;
     private final PanHasher panHasher;
     private final CvvService cvvService;
-    private final AuditService audit;
-    private final ApplicationEventPublisher events;
+    private final PaymentExecutionService execution;
 
     @Transactional
     public PaymentPageResponse page(UUID paymentId) {
@@ -47,7 +36,8 @@ public class CardPaymentService {
         expireIfDue(pr);
         return new PaymentPageResponse(pr.getId(), pr.getMethod(), pr.getMerchant().getName(), pr.getAmount(),
                 pr.getCurrency(), pr.getExpiresAt(), pr.getStatus(),
-                pr.getStatus() == PaymentRequestStatus.CREATED ? null : redirectUrl(pr));
+                pr.getStatus() == PaymentRequestStatus.CREATED ? null : redirectUrl(pr),
+                pr.getChargedAmount(), pr.getChargedCurrency(), pr.getExchangeRate());
     }
 
     @Transactional
@@ -69,25 +59,15 @@ public class CardPaymentService {
 
         Card card = cards.findByPanHash(panHasher.hash(pan)).orElse(null);
         String failure = checkCard(card, pan, expiry, form);
-        if (failure == null && !card.getAccount().getCurrency().equals(pr.getCurrency())) {
-            failure = "UNSUPPORTED_CURRENCY";
-        }
-        if (failure == null && accounts.reserve(card.getAccount().getId(), pr.getAmount()) == 0) {
-            failure = "INSUFFICIENT_FUNDS";
-        }
-
         if (card != null) {
             pr.setCard(card);
             pr.setPayerAccount(card.getAccount());
         }
         if (failure == null) {
-            pr.setChargedAmount(pr.getAmount());
-            pr.setChargedCurrency(pr.getCurrency());
-            pr.setGlobalTransactionId(newGlobalTransactionId());
-            pr.setAcquirerTimestamp(Instant.now());
-            finish(pr, PaymentRequestStatus.SUCCESS, null, "CUSTOMER");
-        } else {
-            finish(pr, PaymentRequestStatus.FAILED, failure, "CUSTOMER");
+            failure = execution.charge(pr, card.getAccount(), "CUSTOMER", null);
+        }
+        if (failure != null) {
+            execution.finish(pr, PaymentRequestStatus.FAILED, failure, "CUSTOMER", null);
         }
         paymentRequests.saveAndFlush(pr);
         return result(pr);
@@ -97,7 +77,7 @@ public class CardPaymentService {
     public PaymentResult cancel(UUID paymentId) {
         PaymentRequest pr = find(paymentId);
         if (!expireIfDue(pr) && pr.getStatus() == PaymentRequestStatus.CREATED) {
-            finish(pr, PaymentRequestStatus.FAILED, "CANCELLED", "CUSTOMER");
+            execution.finish(pr, PaymentRequestStatus.FAILED, "CANCELLED", "CUSTOMER", null);
             paymentRequests.saveAndFlush(pr);
         }
         return result(pr);
@@ -108,7 +88,7 @@ public class CardPaymentService {
         if (pr.getStatus() != PaymentRequestStatus.CREATED || pr.getExpiresAt().isAfter(Instant.now())) {
             return false;
         }
-        finish(pr, PaymentRequestStatus.EXPIRED, null, "SYSTEM");
+        execution.finish(pr, PaymentRequestStatus.EXPIRED, null, "SYSTEM", null);
         paymentRequests.saveAndFlush(pr);
         return true;
     }
@@ -126,20 +106,13 @@ public class CardPaymentService {
         return null;
     }
 
-    private void finish(PaymentRequest pr, PaymentRequestStatus status, String reason, String actorType) {
-        String from = pr.getStatus().name();
-        pr.setStatus(status);
-        pr.setFailureReason(reason);
-        audit.statusChanged(actorType, null, pr.getId().toString(), from, status.name(), reason);
-        events.publishEvent(new PaymentFinishedEvent(pr.getId()));
-    }
-
     private PaymentRequest find(UUID paymentId) {
         return paymentRequests.findById(paymentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private PaymentResult result(PaymentRequest pr) {
-        return new PaymentResult(pr.getStatus(), pr.getFailureReason(), redirectUrl(pr));
+        return new PaymentResult(pr.getStatus(), pr.getFailureReason(), redirectUrl(pr), pr.getAmount(), pr.getCurrency(),
+                pr.getChargedAmount(), pr.getChargedCurrency(), pr.getExchangeRate());
     }
 
     private static String redirectUrl(PaymentRequest pr) {
@@ -148,11 +121,5 @@ public class CardPaymentService {
 
     private static String normalize(String name) {
         return name.trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
-    }
-
-    private static String newGlobalTransactionId() {
-        byte[] random = new byte[5];
-        ThreadLocalRandom.current().nextBytes(random);
-        return "GT-" + LocalDate.now(ZoneOffset.UTC).format(GT_DATE) + "-" + HexFormat.of().withUpperCase().formatHex(random);
     }
 }

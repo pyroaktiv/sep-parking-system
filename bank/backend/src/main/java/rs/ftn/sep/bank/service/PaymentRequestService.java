@@ -32,7 +32,7 @@ public class PaymentRequestService {
     private final BankProperties bank;
     private final QrRequestService qrRequests;
 
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public PaymentRequestCreated create(String partnerCode, CreatePaymentRequest request) {
         Merchant merchant = merchants.findByMerchantId(request.merchantId())
                 .filter(Merchant::isActive)
@@ -47,6 +47,13 @@ public class PaymentRequestService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             }
             return created(pr);
+        }
+
+        if (request.method() == PaymentMethod.QR
+                && !ExchangeRateService.RSD.equals(merchant.getAccount().getCurrency())) {
+            audit.log("PARTNER", partnerCode, "PAYMENT_REQUEST_REJECTED", "MERCHANT", merchant.getMerchantId(), "FAILURE",
+                    Map.of("reason", "QR_REQUIRES_RSD_ACCOUNT", "stan", request.stan()));
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "QR_REQUIRES_RSD_ACCOUNT");
         }
 
         Instant now = Instant.now();

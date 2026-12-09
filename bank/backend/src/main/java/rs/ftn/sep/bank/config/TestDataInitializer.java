@@ -38,7 +38,9 @@ public class TestDataInitializer implements ApplicationRunner {
     public static final String MERCHANT_ID = "BANK-MERCH-0001";
     public static final Path TEST_CARDS_FILE = Path.of(System.getProperty("java.io.tmpdir"), "test-kartice.txt");
 
-    private static final List<String> TEST_PANS = List.of("4111111111111111", "5555555555554444", "4012888888881881");
+    private static final String EUR_TEST_PAN = "5105105105105100";
+    private static final List<String> TEST_PANS =
+            List.of("4111111111111111", "5555555555554444", "4012888888881881", EUR_TEST_PAN);
 
     private final PartnerRepository partners;
     private final MerchantRepository merchants;
@@ -53,6 +55,10 @@ public class TestDataInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (partners.findByCode(PARTNER_CODE).isEmpty()) {
             seed();
+        }
+        if (cards.findByPanHash(panHasher.hash(EUR_TEST_PAN)).isEmpty()) {
+            card(EUR_TEST_PAN, "ANA ANIC", YearMonth.now().plusYears(3),
+                    account("265000000000000589", user("ana", "Ana Anić"), 100_000, "EUR"));
         }
         writeTestCardsFile();
     }
@@ -93,10 +99,14 @@ public class TestDataInitializer implements ApplicationRunner {
     }
 
     private Account account(String number, BankUser customer, long available) {
+        return account(number, customer, available, "RSD");
+    }
+
+    private Account account(String number, BankUser customer, long available, String currency) {
         Account account = new Account();
         account.setAccountNumber(number);
         account.setCustomer(customer);
-        account.setCurrency("RSD");
+        account.setCurrency(currency);
         account.setAvailable(available);
         return accounts.save(account);
     }

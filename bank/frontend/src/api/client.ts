@@ -26,12 +26,20 @@ export interface PaymentPage {
   expiresAt: string;
   status: PaymentStatus;
   redirectUrl: string | null;
+  chargedAmount: number | null;
+  chargedCurrency: string | null;
+  exchangeRate: number | null;
 }
 
 export interface PaymentResult {
   status: PaymentStatus;
   failureReason: string | null;
   redirectUrl: string;
+  amount: number;
+  currency: string;
+  chargedAmount: number | null;
+  chargedCurrency: string | null;
+  exchangeRate: number | null;
 }
 
 export interface CardForm {

@@ -1,15 +1,8 @@
 package rs.ftn.sep.bank.service;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +14,6 @@ import rs.ftn.sep.bank.dto.QrScanRequest;
 import rs.ftn.sep.bank.model.Account;
 import rs.ftn.sep.bank.model.PaymentMethod;
 import rs.ftn.sep.bank.model.PaymentRequest;
-import rs.ftn.sep.bank.model.PaymentRequestStatus;
 import rs.ftn.sep.bank.repository.AccountRepository;
 import rs.ftn.sep.bank.repository.PaymentRequestRepository;
 
@@ -29,14 +21,12 @@ import rs.ftn.sep.bank.repository.PaymentRequestRepository;
 @RequiredArgsConstructor
 public class QrPaymentService {
 
-    private static final DateTimeFormatter GT_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
-
     private final PaymentRequestRepository paymentRequests;
     private final AccountRepository accounts;
     private final QrRequestService qrRequests;
     private final CardPaymentService cardPaymentService;
+    private final PaymentExecutionService execution;
     private final AuditService audit;
-    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public QrPageResponse page(UUID paymentId) {
@@ -75,24 +65,12 @@ public class QrPaymentService {
                         .findFirst()
                 : accounts.findByIdAndCustomerId(request.accountId(), userId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "ACCOUNT_NOT_FOUND"));
-        if (!account.getCurrency().equals(pr.getChargedCurrency())) {
-            return result(pr, "UNSUPPORTED_CURRENCY");
-        }
-
-        if (accounts.reserve(account.getId(), pr.getChargedAmount()) == 0) {
+        String failure = execution.charge(pr, account, "CUSTOMER", userId.toString());
+        if (failure != null) {
             audit.log("CUSTOMER", userId.toString(), "QR_PAYMENT_DECLINED", "PAYMENT_REQUEST", pr.getId().toString(),
-                    "FAILURE", Map.of("reason", "INSUFFICIENT_FUNDS"));
-            return result(pr, "INSUFFICIENT_FUNDS");
+                    "FAILURE", Map.of("reason", failure));
+            return result(pr, failure);
         }
-
-        pr.setPayerAccount(account);
-        pr.setGlobalTransactionId(newGlobalTransactionId());
-        pr.setAcquirerTimestamp(Instant.now());
-        pr.setStatus(PaymentRequestStatus.SUCCESS);
-        pr.setFailureReason(null);
-        audit.statusChanged("CUSTOMER", userId.toString(), pr.getId().toString(),
-                PaymentRequestStatus.CREATED.name(), PaymentRequestStatus.SUCCESS.name(), null);
-        events.publishEvent(new PaymentFinishedEvent(pr.getId()));
 
         paymentRequests.saveAndFlush(pr);
         return result(pr, null);
@@ -134,11 +112,5 @@ public class QrPaymentService {
     private static QrPaymentResult result(PaymentRequest pr, String failureReason) {
         return new QrPaymentResult(pr.getId(), pr.getStatus(), failureReason, pr.getChargedAmount(),
                 pr.getChargedCurrency(), pr.getGlobalTransactionId(), pr.getAcquirerTimestamp());
-    }
-
-    private static String newGlobalTransactionId() {
-        byte[] random = new byte[5];
-        ThreadLocalRandom.current().nextBytes(random);
-        return "GT-" + LocalDate.now(ZoneOffset.UTC).format(GT_DATE) + "-" + HexFormat.of().withUpperCase().formatHex(random);
     }
 }
