@@ -39,8 +39,8 @@ public class PaymentService {
         Instant paidAt = status.occurredAt() != null ? status.occurredAt() : Instant.now();
         ParkingSession session = new ParkingSession();
         session.setUser(order.getUser());
-        session.setVehicle(order.getVehicle());
-        session.setZone(order.getZone());
+        session.setPlate(order.getPlate());
+        session.setParkingArea(order.getParkingArea());
         session.setStartsAt(paidAt);
         session.setEndsAt(paidAt.plusSeconds(order.getUnits() * order.getUnitMinutes() * 60L));
         session.setRegularUnitsUsed(order.getUnits());

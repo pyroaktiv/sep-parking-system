@@ -1,10 +1,10 @@
 create unique index if not exists parking_order_one_pending
-    on parking_order (vehicle_id, zone_id) where status = 'PENDING';
+    on parking_order (plate, parking_area_id) where status = 'PENDING';
 
-create unique index if not exists vehicle_plate_active
-    on vehicle (owner_id, plate_normalized) where deleted_at is null;
+create unique index if not exists vehicle_user_plate
+    on vehicle (user_id, plate);
 
-insert into zone (id, code, name, type, address, color, currency,
+insert into parking_area (id, code, name, type, address, color, currency,
                   regular_unit_minutes, regular_unit_price, max_regular_units,
                   extended_unit_minutes, extended_unit_price, max_extended_units,
                   billing_start, billing_end, active, created_at, updated_at)

@@ -24,15 +24,10 @@ public class Vehicle {
     private UUID id;
 
     @ManyToOne(optional = false)
-    private User owner;
-
-    @Column(nullable = false, length = 15)
-    private String plate;
+    private AppUser user;
 
     @Column(nullable = false, length = 12)
-    private String plateNormalized;
-
-    private Instant deletedAt;
+    private String plate;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

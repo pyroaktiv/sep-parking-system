@@ -10,5 +10,5 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
 
     List<ParkingSession> findByUserIdAndEndsAtAfterOrderByEndsAt(UUID userId, Instant now);
 
-    boolean existsByVehicleIdAndZoneIdAndEndsAtAfter(UUID vehicleId, UUID zoneId, Instant now);
+    boolean existsByPlateAndParkingAreaIdAndEndsAtAfter(String plate, UUID zoneId, Instant now);
 }

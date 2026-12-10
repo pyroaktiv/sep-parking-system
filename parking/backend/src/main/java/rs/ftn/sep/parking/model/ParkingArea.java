@@ -20,7 +20,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Zone {
+public class ParkingArea {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -34,33 +34,33 @@ public class Zone {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
-    private ZoneType type;
+    private ParkingAreaType type;
 
     @Column(length = 200)
     private String address;
 
-    @Column(nullable = false, length = 7)
+    @Column(nullable = false, columnDefinition = "char(7)")
     private String color;
 
-    @Column(nullable = false, length = 3)
+    @Column(nullable = false, columnDefinition = "char(3)")
     private String currency;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int regularUnitMinutes;
 
     @Column(nullable = false)
     private long regularUnitPrice;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int maxRegularUnits;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int extendedUnitMinutes;
 
     @Column(nullable = false)
     private long extendedUnitPrice;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int maxExtendedUnits;
 
     @Column(nullable = false)

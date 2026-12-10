@@ -1,5 +1,6 @@
 package rs.ftn.sep.parking.model;
 
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -20,7 +21,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(indexes = @Index(name = "parking_order_status_expires_at", columnList = "status, expires_at"))
+@Table(indexes = @Index(name = "parking_order_status_expires_at", columnList = "status, expires_at"),
+        check = @CheckConstraint(name = "parking_order_amount_check", constraint = "amount = units * unit_price"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -31,13 +33,13 @@ public class ParkingOrder {
     private UUID id;
 
     @ManyToOne(optional = false)
-    private User user;
+    private AppUser user;
+
+    @Column(nullable = false, length = 12)
+    private String plate;
 
     @ManyToOne(optional = false)
-    private Vehicle vehicle;
-
-    @ManyToOne(optional = false)
-    private Zone zone;
+    private ParkingArea parkingArea;
 
     @ManyToOne
     private ParkingSession session;
@@ -50,10 +52,10 @@ public class ParkingOrder {
     @Column(nullable = false, length = 10)
     private UnitKind unitKind;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int units;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int unitMinutes;
 
     @Column(nullable = false)
@@ -62,7 +64,7 @@ public class ParkingOrder {
     @Column(nullable = false)
     private long amount;
 
-    @Column(nullable = false, length = 3)
+    @Column(nullable = false, columnDefinition = "char(3)")
     private String currency;
 
     @Enumerated(EnumType.STRING)

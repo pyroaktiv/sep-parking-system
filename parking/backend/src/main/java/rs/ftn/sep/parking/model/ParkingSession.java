@@ -25,13 +25,13 @@ public class ParkingSession {
     private UUID id;
 
     @ManyToOne(optional = false)
-    private User user;
+    private AppUser user;
+
+    @Column(nullable = false, length = 12)
+    private String plate;
 
     @ManyToOne(optional = false)
-    private Vehicle vehicle;
-
-    @ManyToOne(optional = false)
-    private Zone zone;
+    private ParkingArea parkingArea;
 
     @Column(nullable = false)
     private Instant startsAt;
@@ -39,10 +39,10 @@ public class ParkingSession {
     @Column(nullable = false)
     private Instant endsAt;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int regularUnitsUsed;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "smallint")
     private int extendedUnitsUsed;
 
     @CreationTimestamp

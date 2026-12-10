@@ -2,14 +2,14 @@ package rs.ftn.sep.parking.dto;
 
 import java.time.LocalTime;
 import java.util.UUID;
-import rs.ftn.sep.parking.model.Zone;
-import rs.ftn.sep.parking.model.ZoneType;
+import rs.ftn.sep.parking.model.ParkingArea;
+import rs.ftn.sep.parking.model.ParkingAreaType;
 
-public record ZoneResponse(
+public record ParkingAreaResponse(
         UUID id,
         String code,
         String name,
-        ZoneType type,
+        ParkingAreaType type,
         String address,
         String color,
         String currency,
@@ -23,8 +23,8 @@ public record ZoneResponse(
         LocalTime billingEnd,
         boolean billingOpen) {
 
-    public static ZoneResponse from(Zone z, boolean billingOpen) {
-        return new ZoneResponse(z.getId(), z.getCode(), z.getName(), z.getType(), z.getAddress(), z.getColor(), z.getCurrency(),
+    public static ParkingAreaResponse from(ParkingArea z, boolean billingOpen) {
+        return new ParkingAreaResponse(z.getId(), z.getCode(), z.getName(), z.getType(), z.getAddress(), z.getColor(), z.getCurrency(),
                 z.getRegularUnitMinutes(), z.getRegularUnitPrice(), z.getMaxRegularUnits(),
                 z.getExtendedUnitMinutes(), z.getExtendedUnitPrice(), z.getMaxExtendedUnits(),
                 z.getBillingStart(), z.getBillingEnd(), billingOpen);

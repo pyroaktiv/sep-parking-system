@@ -1,6 +1,6 @@
 package rs.ftn.sep.parking.model;
 
-public enum ZoneType {
+public enum ParkingAreaType {
     ZONE,
     LOCATION
 }

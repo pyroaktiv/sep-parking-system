@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError, post } from "@/api/client";
 import type { Quote } from "@/api/types";
@@ -21,7 +22,7 @@ export function NewParkingPage() {
   const { data: vehicles } = useVehicles();
 
   const [zoneId, setZoneId] = useState(params.get("zona") ?? "");
-  const [vehicleId, setVehicleId] = useState(params.get("vozilo") ?? "");
+  const [plate, setPlate] = useState(params.get("tablica") ?? "");
   const [units, setUnits] = useState(Number(params.get("jedinica") ?? 1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -29,9 +30,6 @@ export function NewParkingPage() {
   useEffect(() => {
     if (!zoneId && zones?.length) setZoneId(zones[0].id);
   }, [zones, zoneId]);
-  useEffect(() => {
-    if (!vehicleId && vehicles?.length) setVehicleId(vehicles[0].id);
-  }, [vehicles, vehicleId]);
 
   const zone = zones?.find((z) => z.id === zoneId);
   useEffect(() => {
@@ -50,7 +48,7 @@ export function NewParkingPage() {
     setError(null);
     try {
       const res = await post<{ orderId: string; checkoutUrl: string }>("/api/orders", {
-        vehicleId, zoneId, units, displayedAmount: quote.data.amount, currency: quote.data.currency,
+        plate, zoneId, units, displayedAmount: quote.data.amount, currency: quote.data.currency,
       });
       window.location.assign(res.checkoutUrl);
     } catch (e) {
@@ -59,16 +57,6 @@ export function NewParkingPage() {
       setError(err);
       setBusy(false);
     }
-  }
-
-  if (vehicles && vehicles.length === 0) {
-    return (
-      <>
-        <PageTitle>Novo parkiranje</PageTitle>
-        <p className="mb-4">Prvo dodajte vozilo.</p>
-        <Link to="/vozila" className="font-heading underline">Vozila →</Link>
-      </>
-    );
   }
 
   const billingClosed = quote.data && !quote.data.billingOpen;
@@ -91,10 +79,12 @@ export function NewParkingPage() {
         </div>
 
         <div className="grid gap-1.5">
-          <Label htmlFor="vozilo">Vozilo</Label>
-          <select id="vozilo" className={cn(selectClass, "font-mono")} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-            {vehicles?.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}
-          </select>
+          <Label htmlFor="tablica">Registarska oznaka</Label>
+          <Input id="tablica" list="sacuvana-vozila" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                 placeholder="NS123AB" maxLength={15} className="font-mono text-lg" />
+          <datalist id="sacuvana-vozila">
+            {vehicles?.map((v) => <option key={v.id} value={v.plate} />)}
+          </datalist>
         </div>
 
         <div className="grid gap-1.5">
@@ -123,7 +113,7 @@ export function NewParkingPage() {
         )}
         <PayError error={error} />
 
-        <Button size="lg" onClick={pay} disabled={busy || !quote.data || billingClosed || !vehicleId}>
+        <Button size="lg" onClick={pay} disabled={busy || !quote.data || billingClosed || !plate.trim()}>
           {busy ? "Preusmeravanje…" : "PLATI"}
         </Button>
       </div>
@@ -133,11 +123,11 @@ export function NewParkingPage() {
 
 function PayError({ error }: { error: ApiError | null }) {
   if (!error) return null;
-  if (error.code === "ORDER_IN_PROGRESS") {
+  if (error.code === "ORDER_IN_PROGRESS" || error.code === "ACTIVE_SESSION_EXISTS") {
     return (
       <div className="rounded-base border-2 border-border bg-warning px-4 py-3 shadow-shadow">
         <p className="font-heading">{error.message}</p>
-        <Link to="/" className="font-heading underline">Nastavi započeto plaćanje →</Link>
+        <Link to="/" className="font-heading underline">Na početnu →</Link>
       </div>
     );
   }

@@ -49,7 +49,6 @@ export interface Order {
   zoneId: string;
   zoneName: string;
   zoneColor: string;
-  vehicleId: string;
   plate: string;
   units: number;
   minutes: number;

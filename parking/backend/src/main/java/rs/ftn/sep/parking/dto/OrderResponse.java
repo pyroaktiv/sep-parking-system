@@ -13,7 +13,6 @@ public record OrderResponse(
         UUID zoneId,
         String zoneName,
         String zoneColor,
-        UUID vehicleId,
         String plate,
         int units,
         int minutes,
@@ -32,8 +31,8 @@ public record OrderResponse(
         ParkingSession s = o.getSession();
         boolean canContinue = o.getStatus() == OrderStatus.PENDING && o.getExpiresAt().isAfter(Instant.now());
         return new OrderResponse(o.getId(), o.getStatus(), o.getFailureReason(),
-                o.getZone().getId(), o.getZone().getName(), o.getZone().getColor(),
-                o.getVehicle().getId(), o.getVehicle().getPlate(),
+                o.getParkingArea().getId(), o.getParkingArea().getName(), o.getParkingArea().getColor(),
+                o.getPlate(),
                 o.getUnits(), o.getUnits() * o.getUnitMinutes(), o.getAmount(), o.getCurrency(),
                 canContinue ? o.getCheckoutUrl() : null, o.getExpiresAt(), o.getPaymentMethod(), o.getGlobalTransactionId(),
                 o.getCreatedAt(), o.getPaidAt(),

@@ -25,7 +25,7 @@ import rs.ftn.sep.parking.dto.ChangePasswordRequest;
 import rs.ftn.sep.parking.dto.LoginRequest;
 import rs.ftn.sep.parking.dto.RegisterRequest;
 import rs.ftn.sep.parking.dto.UserResponse;
-import rs.ftn.sep.parking.model.User;
+import rs.ftn.sep.parking.model.AppUser;
 import rs.ftn.sep.parking.service.AuthService;
 
 @RestController
@@ -50,7 +50,7 @@ public class AuthController {
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        User user = authService.login(request.email(), request.password());
+        AppUser user = authService.login(request.email(), request.password());
         startSession(user, httpRequest, httpResponse);
         return UserResponse.from(user);
     }
@@ -59,7 +59,7 @@ public class AuthController {
     public UserResponse changePassword(@AuthenticationPrincipal UUID userId,
                                        @Valid @RequestBody ChangePasswordRequest request,
                                        HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        User user = authService.changePassword(userId, request);
+        AppUser user = authService.changePassword(userId, request);
         startSession(user, httpRequest, httpResponse);
         return UserResponse.from(user);
     }
@@ -69,7 +69,7 @@ public class AuthController {
         return UserResponse.from(authService.get(userId));
     }
 
-    private void startSession(User user, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+    private void startSession(AppUser user, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         String authority = user.isMustChangePassword() ? "PASSWORD_CHANGE_REQUIRED" : "ROLE_" + user.getRole();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
