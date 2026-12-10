@@ -35,8 +35,9 @@ public class QrRequestService {
     }
 
     public void prepare(PaymentRequest pr) {
-        ExchangeRateService.Conversion conversion = exchangeRates.toRsd(pr.getAmount(), pr.getCurrency());
-        pr.setChargedAmount(conversion.amountRsd());
+        ExchangeRateService.Conversion conversion =
+                exchangeRates.convert(pr.getAmount(), pr.getCurrency(), ExchangeRateService.RSD);
+        pr.setChargedAmount(conversion.amount());
         pr.setChargedCurrency(ExchangeRateService.RSD);
         pr.setExchangeRate(conversion.rate());
         pr.setQrReference(IpsQrCode.model97(nextReferenceNumber()));

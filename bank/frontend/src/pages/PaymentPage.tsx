@@ -9,7 +9,15 @@ import { QrPayment } from "@/components/QrPayment";
 import { ErrorBox } from "@/components/Layout";
 import { ApiError, cancelPayment, getPayment, payWithCard, type PaymentPage as Page, type PaymentResult } from "@/api/client";
 import { brandOf, digitsOnly, expiryError, formatExpiry, formatPan, luhnValid } from "@/lib/card";
-import { countdown, failureText, money } from "@/lib/format";
+import { countdown, failureText, formatRate, money } from "@/lib/format";
+
+interface Charge {
+  amount: number;
+  currency: string;
+  chargedAmount: number | null;
+  chargedCurrency: string | null;
+  exchangeRate: number | null;
+}
 
 export function PaymentPage() {
   const { paymentId = "" } = useParams();
@@ -26,9 +34,9 @@ export function PaymentPage() {
   if (loadError) return <Centered><ErrorBox message={loadError} /></Centered>;
   if (!page) return <Centered><p className="font-heading">Učitavanje…</p></Centered>;
 
-  if (result) return <ResultCard status={result.status} reason={result.failureReason} redirectUrl={result.redirectUrl} />;
+  if (result) return <ResultCard status={result.status} reason={result.failureReason} redirectUrl={result.redirectUrl} charge={result} />;
   if (page.status !== "CREATED" && page.redirectUrl) {
-    return <ResultCard status={page.status} reason={null} redirectUrl={page.redirectUrl} />;
+    return <ResultCard status={page.status} reason={null} redirectUrl={page.redirectUrl} charge={page} />;
   }
   if (page.method === "QR") {
     return <QrPayment page={page} onUpdate={setPage} onResult={setResult} />;
@@ -132,7 +140,7 @@ function CardPaymentForm({ page, onResult, onExpired }: { page: Page; onResult: 
   );
 }
 
-function ResultCard({ status, reason, redirectUrl }: { status: string; reason: string | null; redirectUrl: string }) {
+function ResultCard({ status, reason, redirectUrl, charge }: { status: string; reason: string | null; redirectUrl: string; charge: Charge }) {
   useEffect(() => {
     const t = setTimeout(() => window.location.assign(redirectUrl), 3000);
     return () => clearTimeout(t);
@@ -146,12 +154,29 @@ function ResultCard({ status, reason, redirectUrl }: { status: string; reason: s
         <CardHeader><CardTitle className="text-2xl">{success ? "Uspešno" : "Neuspešno"}</CardTitle></CardHeader>
         <CardContent className="grid gap-4">
           <p className="font-heading">{text}</p>
-          <p className="text-sm">Vraćamo vas na prodavca…</p>
+          {success && charge.chargedAmount !== null && charge.chargedCurrency !== null && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt>Iznos plaćanja</dt>
+              <dd className="text-right font-heading">{money(charge.amount, charge.currency)}</dd>
+              <dt>Zaduženo sa računa</dt>
+              <dd className="text-right font-heading">{money(charge.chargedAmount, charge.chargedCurrency)}</dd>
+              {charge.chargedCurrency !== charge.currency && charge.exchangeRate !== null && (
+                <>
+                  <dt>Kurs</dt>
+                  <dd className="text-right font-heading">{rateText(charge.currency, charge.chargedCurrency, charge.exchangeRate)}</dd>
+                </>
+              )}
+            </dl>
+          )}
           <Button variant="neutral" onClick={() => window.location.assign(redirectUrl)}>Nazad na prodavca</Button>
         </CardContent>
       </Card>
     </div>
   );
+}
+
+function rateText(from: string, to: string, rate: number): string {
+  return rate < 1 ? `1 ${to} = ${formatRate(1 / rate)} ${from}` : `1 ${from} = ${formatRate(rate)} ${to}`;
 }
 
 function FieldBlock({ id, label, error, children }: { id: string; label: string; error: string | null; children: ReactNode }) {

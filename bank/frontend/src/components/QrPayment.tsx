@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorBox } from "@/components/Layout";
 import { cancelPayment, getPayment, getQr, type PaymentPage, type PaymentResult, type QrPage } from "@/api/client";
-import { countdown, money } from "@/lib/format";
+import { countdown, formatRate, money } from "@/lib/format";
 
 const POLL_MS = 2500;
 
@@ -90,10 +90,6 @@ export function QrPayment({ page, onUpdate, onResult }: {
 
 function formatAccount(n: string): string {
   return `${n.slice(0, 3)}-${n.slice(3, 16)}-${n.slice(16)}`;
-}
-
-function formatRate(rate: number): string {
-  return new Intl.NumberFormat("sr-Latn-RS", { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(rate);
 }
 
 function useRemaining(expiresAt: string): number {

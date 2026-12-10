@@ -1,5 +1,6 @@
 package rs.ftn.sep.bank.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import rs.ftn.sep.bank.model.PaymentMethod;
@@ -13,5 +14,8 @@ public record PaymentPageResponse(
         String currency,
         Instant expiresAt,
         PaymentRequestStatus status,
-        String redirectUrl) {
+        String redirectUrl,
+        Long chargedAmount,
+        String chargedCurrency,
+        BigDecimal exchangeRate) {
 }

@@ -12,15 +12,18 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import rs.ftn.sep.bank.config.BankProperties;
 import rs.ftn.sep.bank.config.QrProperties;
 
 @Component
 public class PublicApiClient {
 
+    private final BankProperties bank;
     private final QrProperties props;
     private final RestClient rest;
 
-    public PublicApiClient(QrProperties props, RestClient.Builder builder) {
+    public PublicApiClient(BankProperties bank, QrProperties props, RestClient.Builder builder) {
+        this.bank = bank;
         this.props = props;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
@@ -28,7 +31,11 @@ public class PublicApiClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Rate(String code, @JsonProperty("exchange_sell") BigDecimal exchangeSell, Integer parity) {
+    public record Rate(
+            String code,
+            @JsonProperty("exchange_buy") BigDecimal exchangeBuy,
+            @JsonProperty("exchange_sell") BigDecimal exchangeSell,
+            Integer parity) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -41,7 +48,7 @@ public class PublicApiClient {
 
     public Rate rate(String currency) {
         return rest.get()
-                .uri(props.exchangeRateUrl(), currency.toLowerCase(Locale.ROOT))
+                .uri(bank.exchangeRateUrl(), currency.toLowerCase(Locale.ROOT))
                 .retrieve()
                 .body(Rate.class);
     }
