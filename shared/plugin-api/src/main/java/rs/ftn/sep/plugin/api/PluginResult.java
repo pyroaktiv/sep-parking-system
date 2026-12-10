@@ -9,9 +9,8 @@ import java.util.Map;
 public record PluginResult(
         String externalId,
         PluginResultStatus status,
-        String paymentRef,
-        Instant occurredAt,
         String globalTransactionId,
+        Instant occurredAt,
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigInteger chargedAmount,
         String chargedCurrency,
         BigDecimal exchangeRate,

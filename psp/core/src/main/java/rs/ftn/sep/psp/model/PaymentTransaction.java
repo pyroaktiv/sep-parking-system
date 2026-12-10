@@ -34,10 +34,9 @@ import org.hibernate.type.SqlTypes;
             @UniqueConstraint(columnNames = {"merchant_id", "merchant_order_id"}),
             @UniqueConstraint(columnNames = {"stan", "psp_timestamp"}),
             @UniqueConstraint(columnNames = {"payment_method_id", "external_id"}),
-            @UniqueConstraint(columnNames = {"payment_method_id", "payment_ref"})
+            @UniqueConstraint(columnNames = {"payment_method_id", "global_transaction_id"})
         },
         indexes = {
-            @Index(columnList = "global_transaction_id"),
             @Index(columnList = "status, expires_at"),
             @Index(columnList = "webhook_status, webhook_next_attempt_at")
         })
@@ -101,12 +100,9 @@ public class PaymentTransaction {
     @Column(columnDefinition = "text")
     private String redirectUrl;
 
-    @Column(name = "global_transaction_id", length = 40)
-    private String globalTransactionId;
-
     /** Uplata koja je ispunila transakciju; postavlja se u prelazu u SUCCESS. */
-    @Column(name = "payment_ref", length = 100)
-    private String paymentRef;
+    @Column(name = "global_transaction_id", length = 100)
+    private String globalTransactionId;
 
     /** Trenutak izvršenja plaćanja koji javlja plug-in (O8). */
     private Instant occurredAt;

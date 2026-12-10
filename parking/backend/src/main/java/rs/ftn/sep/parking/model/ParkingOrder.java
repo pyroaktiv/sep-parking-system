@@ -85,7 +85,7 @@ public class ParkingOrder {
     @Column(length = 20)
     private String paymentMethod;
 
-    @Column(length = 40)
+    @Column(length = 100)
     private String globalTransactionId;
 
     private Instant paidAt;

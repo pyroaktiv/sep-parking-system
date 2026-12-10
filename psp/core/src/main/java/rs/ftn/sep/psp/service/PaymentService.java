@@ -151,10 +151,10 @@ public class PaymentService {
     }
 
     private void applySuccess(PaymentTransaction t, PluginResult r, String actorType, String actorId) {
-        if (r.paymentRef() == null || r.occurredAt() == null) {
-            throw ApiException.badRequest("INVALID_RESULT", "Uspešan rezultat mora imati paymentRef i occurredAt.");
+        if (r.globalTransactionId() == null || r.occurredAt() == null) {
+            throw ApiException.badRequest("INVALID_RESULT", "Uspešan rezultat mora imati globalTransactionId i occurredAt.");
         }
-        if (r.paymentRef().equals(t.getPaymentRef())) {
+        if (r.globalTransactionId().equals(t.getGlobalTransactionId())) {
             return;
         }
         if (t.getStatus() != TransactionStatus.PENDING) {
@@ -170,9 +170,8 @@ public class PaymentService {
             refundRequired(t, r, "WRONG_AMOUNT", actorType, actorId);
             return;
         }
-        t.setPaymentRef(r.paymentRef());
-        t.setOccurredAt(r.occurredAt());
         t.setGlobalTransactionId(r.globalTransactionId());
+        t.setOccurredAt(r.occurredAt());
         t.setChargedAmount(Objects.requireNonNullElse(r.chargedAmount(),
                 Objects.requireNonNullElse(t.getChargedAmount(), BigInteger.valueOf(t.getAmount()))));
         t.setChargedCurrency(Objects.requireNonNullElse(r.chargedCurrency(),
@@ -191,9 +190,9 @@ public class PaymentService {
      * izvršenje kroz plug-in dodaju se na KO. Kod kartice i QR-a ovaj slučaj ne nastaje (ugovor plug-ina).
      */
     private void refundRequired(PaymentTransaction t, PluginResult r, String reason, String actorType, String actorId) {
-        log.warn("Uplata {} za transakciju {} zahteva povraćaj ({})", r.paymentRef(), t.getId(), reason);
+        log.warn("Uplata {} za transakciju {} zahteva povraćaj ({})", r.globalTransactionId(), t.getId(), reason);
         audit.log(actorType, actorId, "REFUND_REQUIRED", "TRANSACTION", t.getId().toString(), "SUCCESS",
-                Map.of("paymentRef", r.paymentRef(), "reason", reason));
+                Map.of("globalTransactionId", r.globalTransactionId(), "reason", reason));
     }
 
     /** Transakcija čiji način plaćanja nije izabran posle roka sama prelazi u EXPIRED. */
