@@ -24,6 +24,7 @@ public class AuthService {
         if (users.existsByUsername(email)) {
             throw ApiException.conflict("EMAIL_TAKEN", "Nalog sa ovom e-poštom već postoji.");
         }
+        requireLettersAndDigits(request.password());
         AppUser user = new AppUser();
         user.setUsername(email);
         user.setFullName(request.fullName().trim());
@@ -57,15 +58,19 @@ public class AuthService {
             throw ApiException.badRequest("BAD_CURRENT_PASSWORD", "Trenutna lozinka nije tačna.");
         }
         String password = request.newPassword();
-        if (!password.matches(".*\\p{L}.*") || !password.matches(".*\\d.*")) {
-            throw ApiException.badRequest("WEAK_PASSWORD", "Lozinka mora sadržati i slova i cifre.");
-        }
+        requireLettersAndDigits(password);
         if (password.equals(request.currentPassword())) {
             throw ApiException.badRequest("SAME_PASSWORD", "Nova lozinka mora se razlikovati od trenutne.");
         }
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setMustChangePassword(false);
         return users.save(user);
+    }
+
+    private void requireLettersAndDigits(String password) {
+        if (!password.matches(".*\\p{L}.*") || !password.matches(".*\\d.*")) {
+            throw ApiException.badRequest("WEAK_PASSWORD", "Lozinka mora sadržati i slova i cifre.");
+        }
     }
 
     public AppUser get(UUID id) {

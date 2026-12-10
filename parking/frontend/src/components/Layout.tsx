@@ -23,6 +23,7 @@ export function Layout() {
               <NavLink to="/zone" className={link}>Zone</NavLink>
               <NavLink to="/vozila" className={link}>Vozila</NavLink>
               <NavLink to="/istorija" className={link}>Istorija</NavLink>
+              <NavLink to="/lozinka" className={link}>Lozinka</NavLink>
             </nav>
           )}
           {me?.role === "ADMIN" && !me.mustChangePassword && (

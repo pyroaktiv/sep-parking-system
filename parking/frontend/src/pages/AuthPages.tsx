@@ -97,8 +97,8 @@ export function RegisterPage() {
       <form onSubmit={submit} className="grid gap-4">
         <Field id="fullName" label="Ime i prezime" autoComplete="name" maxLength={100} />
         <Field id="email" label="E-pošta" type="email" autoComplete="email" />
-        <Field id="password" label="Lozinka (najmanje 8 znakova)" type="password" minLength={8}
-               autoComplete="new-password" />
+        <Field id="password" label="Lozinka (najmanje 12 znakova, slova i cifre)" type="password" minLength={12}
+               maxLength={72} autoComplete="new-password" />
         <ErrorBox error={error} />
         <Button type="submit" disabled={busy}>Napravi nalog</Button>
         <p className="text-sm">Već imaš nalog? <Link to="/prijava" className="font-heading underline">Prijavi se</Link></p>
