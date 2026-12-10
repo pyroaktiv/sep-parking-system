@@ -49,7 +49,7 @@ public class BankPaymentService {
             boolean cannotArriveAnymore = tx.expiresAt() != null
                     && Instant.now().isAfter(tx.expiresAt().plus(SIGNATURE_WINDOW));
             PluginResultStatus status = cannotArriveAnymore ? PluginResultStatus.EXPIRED : PluginResultStatus.PENDING;
-            return List.of(new PluginResult(tx.externalId(), status, null, null, null, null, null, null, null, null));
+            return List.of(new PluginResult(tx.externalId(), status, null, null, null, null, null, null, null));
         }
         return List.of(toResult(found.get()));
     }
@@ -72,7 +72,6 @@ public class BankPaymentService {
                 status,
                 success ? s.globalTransactionId() : null,
                 success ? s.acquirerTimestamp() : null,
-                success ? s.globalTransactionId() : null,
                 success && s.chargedAmount() != null ? BigInteger.valueOf(s.chargedAmount()) : null,
                 success ? s.chargedCurrency() : null,
                 success ? s.exchangeRate() : null,
