@@ -15,7 +15,5 @@ public interface ParkingOrderRepository extends JpaRepository<ParkingOrder, UUID
 
     Optional<ParkingOrder> findByIdAndUserId(UUID id, UUID userId);
 
-    boolean existsByVehicleIdAndZoneIdAndStatus(UUID vehicleId, UUID zoneId, OrderStatus status);
-
-    boolean existsByVehicleIdAndStatus(UUID vehicleId, OrderStatus status);
+    boolean existsByPlateAndParkingAreaIdAndStatus(String plate, UUID zoneId, OrderStatus status);
 }

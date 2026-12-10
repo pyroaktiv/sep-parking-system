@@ -39,7 +39,7 @@ export function VehiclesPage() {
         <div className="grid gap-1.5">
           <Label htmlFor="plate">Registarska oznaka</Label>
           <Input id="plate" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())}
-                 placeholder="NS 123-AB" maxLength={15} required className="w-56 font-mono text-lg" />
+                 placeholder="NS123AB" maxLength={15} required className="w-56 font-mono text-lg" />
         </div>
         <Button type="submit" disabled={add.isPending}>Dodaj vozilo</Button>
       </form>

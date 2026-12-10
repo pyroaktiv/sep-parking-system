@@ -8,9 +8,9 @@ import rs.ftn.sep.parking.model.Vehicle;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
 
-    List<Vehicle> findByOwnerIdAndDeletedAtIsNullOrderByPlate(UUID ownerId);
+    List<Vehicle> findByUserIdOrderByPlate(UUID userId);
 
-    Optional<Vehicle> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
+    Optional<Vehicle> findByIdAndUserId(UUID id, UUID userId);
 
-    boolean existsByOwnerIdAndPlateNormalizedAndDeletedAtIsNull(UUID ownerId, String plateNormalized);
+    boolean existsByUserIdAndPlate(UUID userId, String plate);
 }

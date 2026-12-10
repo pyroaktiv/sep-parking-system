@@ -16,46 +16,46 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.ftn.sep.parking.dto.QuoteResponse;
-import rs.ftn.sep.parking.dto.ZoneRequest;
-import rs.ftn.sep.parking.dto.ZoneResponse;
-import rs.ftn.sep.parking.model.Zone;
-import rs.ftn.sep.parking.service.ZoneService;
+import rs.ftn.sep.parking.dto.ParkingAreaRequest;
+import rs.ftn.sep.parking.dto.ParkingAreaResponse;
+import rs.ftn.sep.parking.model.ParkingArea;
+import rs.ftn.sep.parking.service.ParkingAreaService;
 
 @RestController
 @RequestMapping("/api/zones")
 @RequiredArgsConstructor
-public class ZoneController {
+public class ParkingAreaController {
 
-    private final ZoneService zoneService;
+    private final ParkingAreaService parkingAreaService;
 
     @GetMapping
-    public List<ZoneResponse> findAll() {
-        return zoneService.findAll().stream().map(this::toResponse).toList();
+    public List<ParkingAreaResponse> findAll() {
+        return parkingAreaService.findAll().stream().map(this::toResponse).toList();
     }
 
     @GetMapping("/{id}/quote")
     public QuoteResponse quote(@PathVariable UUID id, @RequestParam int units) {
-        return zoneService.quote(zoneService.get(id), units);
+        return parkingAreaService.quote(parkingAreaService.get(id), units);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ZoneResponse create(@Valid @RequestBody ZoneRequest request) {
-        return toResponse(zoneService.create(request));
+    public ParkingAreaResponse create(@Valid @RequestBody ParkingAreaRequest request) {
+        return toResponse(parkingAreaService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ZoneResponse update(@PathVariable UUID id, @Valid @RequestBody ZoneRequest request) {
-        return toResponse(zoneService.update(id, request));
+    public ParkingAreaResponse update(@PathVariable UUID id, @Valid @RequestBody ParkingAreaRequest request) {
+        return toResponse(parkingAreaService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        zoneService.deactivate(id);
+        parkingAreaService.deactivate(id);
     }
 
-    private ZoneResponse toResponse(Zone zone) {
-        return ZoneResponse.from(zone, zoneService.isBillingOpen(zone));
+    private ParkingAreaResponse toResponse(ParkingArea parkingArea) {
+        return ParkingAreaResponse.from(parkingArea, parkingAreaService.isBillingOpen(parkingArea));
     }
 }

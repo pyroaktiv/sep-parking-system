@@ -6,12 +6,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalTime;
-import rs.ftn.sep.parking.model.ZoneType;
+import rs.ftn.sep.parking.model.ParkingAreaType;
 
-public record ZoneRequest(
+public record ParkingAreaRequest(
         @NotBlank @Pattern(regexp = "^[A-Za-z0-9_]{2,20}$") String code,
         @NotBlank @Size(max = 100) String name,
-        @NotNull ZoneType type,
+        @NotNull ParkingAreaType type,
         @Size(max = 200) String address,
         @NotNull @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String color,
         @Min(30) int regularUnitMinutes,

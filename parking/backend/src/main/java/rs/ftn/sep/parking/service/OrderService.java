@@ -19,12 +19,12 @@ import rs.ftn.sep.parking.exception.ApiException;
 import rs.ftn.sep.parking.model.OrderStatus;
 import rs.ftn.sep.parking.model.OrderType;
 import rs.ftn.sep.parking.model.ParkingOrder;
+import rs.ftn.sep.parking.model.Plate;
 import rs.ftn.sep.parking.model.UnitKind;
-import rs.ftn.sep.parking.model.Vehicle;
-import rs.ftn.sep.parking.model.Zone;
+import rs.ftn.sep.parking.model.ParkingArea;
 import rs.ftn.sep.parking.repository.ParkingOrderRepository;
 import rs.ftn.sep.parking.repository.ParkingSessionRepository;
-import rs.ftn.sep.parking.repository.UserRepository;
+import rs.ftn.sep.parking.repository.AppUserRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -32,16 +32,15 @@ public class OrderService {
 
     private final ParkingOrderRepository orders;
     private final ParkingSessionRepository sessions;
-    private final UserRepository users;
-    private final ZoneService zoneService;
-    private final VehicleService vehicleService;
+    private final AppUserRepository users;
+    private final ParkingAreaService parkingAreaService;
     private final PspClient pspClient;
     private final PspProperties pspProperties;
 
     public ParkingOrder create(UUID userId, CreateOrderRequest request) {
-        Zone zone = zoneService.get(request.zoneId());
-        Vehicle vehicle = vehicleService.get(userId, request.vehicleId());
-        QuoteResponse quote = zoneService.quote(zone, request.units());
+        ParkingArea parkingArea = parkingAreaService.get(request.zoneId());
+        String plate = Plate.normalize(request.plate());
+        QuoteResponse quote = parkingAreaService.quote(parkingArea, request.units());
 
         if (!quote.billingOpen()) {
             throw ApiException.badRequest("OUTSIDE_BILLING_HOURS", "Van radnog vremena naplate plaćanje nije moguće.");
@@ -49,22 +48,22 @@ public class OrderService {
         if (quote.amount() != request.displayedAmount() || !quote.currency().equals(request.currency())) {
             throw ApiException.conflict("PRICE_CHANGED", "Cena je u međuvremenu promenjena.");
         }
-        if (sessions.existsByVehicleIdAndZoneIdAndEndsAtAfter(vehicle.getId(), zone.getId(), Instant.now())) {
-            throw ApiException.conflict("ACTIVE_SESSION_EXISTS", "Vozilo već ima aktivnu sesiju u ovoj zoni.");
+        if (sessions.existsByPlateAndParkingAreaIdAndEndsAtAfter(plate, parkingArea.getId(), Instant.now())) {
+            throw ApiException.conflict("ACTIVE_SESSION_EXISTS", "Parking za ovo vozilo u ovoj zoni je već plaćen.");
         }
-        if (orders.existsByVehicleIdAndZoneIdAndStatus(vehicle.getId(), zone.getId(), OrderStatus.PENDING)) {
+        if (orders.existsByPlateAndParkingAreaIdAndStatus(plate, parkingArea.getId(), OrderStatus.PENDING)) {
             throw orderInProgress();
         }
 
         ParkingOrder order = new ParkingOrder();
         order.setUser(users.getReferenceById(userId));
-        order.setVehicle(vehicle);
-        order.setZone(zone);
+        order.setPlate(plate);
+        order.setParkingArea(parkingArea);
         order.setType(OrderType.INITIAL);
         order.setUnitKind(UnitKind.REGULAR);
         order.setUnits(quote.units());
-        order.setUnitMinutes(zone.getRegularUnitMinutes());
-        order.setUnitPrice(zone.getRegularUnitPrice());
+        order.setUnitMinutes(parkingArea.getRegularUnitMinutes());
+        order.setUnitPrice(parkingArea.getRegularUnitPrice());
         order.setAmount(quote.amount());
         order.setCurrency(quote.currency());
         order.setExpiresAt(Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(pspProperties.orderTtl()));
@@ -74,7 +73,7 @@ public class OrderService {
             throw orderInProgress();
         }
 
-        String description = zone.getName() + " · " + vehicle.getPlate() + " · " + quote.minutes() + " min";
+        String description = parkingArea.getName() + " · " + plate + " · " + quote.minutes() + " min";
         try {
             PspInitResponse response = pspClient.initPayment(order, description);
             order.setPspTransactionId(response.pspTransactionId());

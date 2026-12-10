@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
 public record CreateOrderRequest(
-        @NotNull UUID vehicleId,
+        @NotBlank String plate,
         @NotNull UUID zoneId,
         @Min(1) int units,
         @Min(1) long displayedAmount,

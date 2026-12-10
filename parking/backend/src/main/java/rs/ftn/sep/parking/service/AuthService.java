@@ -9,23 +9,23 @@ import rs.ftn.sep.parking.dto.ChangePasswordRequest;
 import rs.ftn.sep.parking.dto.RegisterRequest;
 import rs.ftn.sep.parking.exception.ApiException;
 import rs.ftn.sep.parking.model.Role;
-import rs.ftn.sep.parking.model.User;
-import rs.ftn.sep.parking.repository.UserRepository;
+import rs.ftn.sep.parking.model.AppUser;
+import rs.ftn.sep.parking.repository.AppUserRepository;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final UserRepository users;
+    private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
 
-    public User register(RegisterRequest request) {
+    public AppUser register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (users.existsByEmail(email)) {
+        if (users.existsByUsername(email)) {
             throw ApiException.conflict("EMAIL_TAKEN", "Nalog sa ovom e-poštom već postoji.");
         }
-        User user = new User();
-        user.setEmail(email);
+        AppUser user = new AppUser();
+        user.setUsername(email);
         user.setFullName(request.fullName().trim());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         return users.save(user);
@@ -35,8 +35,8 @@ public class AuthService {
         if (users.existsByRole(Role.ADMIN)) {
             return;
         }
-        User admin = new User();
-        admin.setEmail("admin@parking.local");
+        AppUser admin = new AppUser();
+        admin.setUsername("admin@parking.local");
         admin.setFullName("Administrator parkinga");
         admin.setPasswordHash(passwordEncoder.encode(password));
         admin.setRole(Role.ADMIN);
@@ -44,15 +44,15 @@ public class AuthService {
         users.save(admin);
     }
 
-    public User login(String email, String password) {
-        return users.findByEmail(email.trim().toLowerCase())
+    public AppUser login(String email, String password) {
+        return users.findByUsername(email.trim().toLowerCase())
                 .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS",
                         "Pogrešna e-pošta ili lozinka."));
     }
 
-    public User changePassword(UUID id, ChangePasswordRequest request) {
-        User user = get(id);
+    public AppUser changePassword(UUID id, ChangePasswordRequest request) {
+        AppUser user = get(id);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw ApiException.badRequest("BAD_CURRENT_PASSWORD", "Trenutna lozinka nije tačna.");
         }
@@ -68,7 +68,7 @@ public class AuthService {
         return users.save(user);
     }
 
-    public User get(UUID id) {
+    public AppUser get(UUID id) {
         return users.findById(id).orElseThrow(() -> ApiException.notFound("Korisnik"));
     }
 }

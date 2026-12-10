@@ -60,7 +60,7 @@ export function PaymentResultPage() {
           <Box color="bg-danger text-white">
             <p className="font-heading">{failureText(o.failureReason)}</p>
           </Box>
-          <Link to={`/parkiranje/novo?zona=${o.zoneId}&vozilo=${o.vehicleId}&jedinica=${o.units}`}
+          <Link to={`/parkiranje/novo?zona=${o.zoneId}&tablica=${o.plate}&jedinica=${o.units}`}
                 className={`${buttonVariants()} mt-6`}>
             Pokušaj ponovo
           </Link>
