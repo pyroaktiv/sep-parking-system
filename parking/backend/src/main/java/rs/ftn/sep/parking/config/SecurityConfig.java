@@ -21,6 +21,7 @@ import rs.ftn.sep.security.hmac.HmacAuthenticationFilter;
 public class SecurityConfig {
 
     private final PspProperties psp;
+    private final AuditAccessDeniedHandler accessDeniedHandler;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -41,17 +42,21 @@ public class SecurityConfig {
         http
             .addFilterBefore(pspSignatureFilter, AuthorizationFilter.class)
             .csrf(csrf -> csrf.spa().ignoringRequestMatchers("/api/psp/**"))
-            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                .accessDeniedHandler(accessDeniedHandler))
             .logout(logout -> logout
                 .logoutUrl("/api/auth/logout")
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/register", "/api/auth/login").permitAll()
                 .requestMatchers("/api/psp/**").hasAuthority(HmacAuthenticationFilter.ROLE_API_CLIENT)
                 .requestMatchers("/api/auth/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/zones/**").hasAnyRole("DRIVER", "ADMIN")
                 .requestMatchers("/api/zones/**").hasRole("ADMIN")
-                .anyRequest().hasRole("DRIVER"));
+                .requestMatchers("/api/vehicles/**", "/api/orders/**", "/api/sessions/**").hasRole("DRIVER")
+                .anyRequest().denyAll());
         return http.build();
     }
 }
