@@ -13,7 +13,6 @@ public record PluginProperties(
         String etherscanUrl,
         String etherscanApiKey,
         long chainId,
-        String eurRateUrl,
         String ethRateUrl) {
 
     public static final String CRYPTO = "CRYPTO";

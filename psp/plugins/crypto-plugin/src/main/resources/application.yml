@@ -40,5 +40,4 @@ plugin:
   etherscan-url: ${ETHERSCAN_URL:https://api.etherscan.io/v2/api}
   etherscan-api-key: ${etherscan_api_key}
   chain-id: 11155111
-  eur-rate-url: https://kurs.resenje.org/api/v1/currencies/eur/rates/today
-  eth-rate-url: https://api.coinbase.com/v2/prices/ETH-EUR/spot
+  eth-rate-url: https://api.coinbase.com/v2/prices/ETH-{currency}/spot

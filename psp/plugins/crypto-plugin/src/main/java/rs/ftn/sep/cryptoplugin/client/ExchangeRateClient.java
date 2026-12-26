@@ -1,6 +1,5 @@
 package rs.ftn.sep.cryptoplugin.client;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +7,7 @@ import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import rs.ftn.sep.cryptoplugin.config.PluginProperties;
@@ -30,39 +30,26 @@ public class ExchangeRateClient {
                 .build();
     }
 
-    private record EurRate(@JsonProperty("exchange_middle") BigDecimal middle) {
-    }
-
     private record EthRate(Data data) {
 
         private record Data(BigDecimal amount) {
         }
     }
 
-    public BigDecimal rsdPerEur() {
-        EurRate rate = get(props.eurRateUrl(), EurRate.class);
-        return positive(rate == null ? null : rate.middle());
-    }
-
-    public BigDecimal eurPerEth() {
-        EthRate rate = get(props.ethRateUrl(), EthRate.class);
-        return positive(rate == null || rate.data() == null ? null : rate.data().amount());
-    }
-
-    private <T> T get(String url, Class<T> type) {
+    public BigDecimal perEth(String currency) {
+        EthRate rate;
         try {
-            return rest.get().uri(url).retrieve().body(type);
+            rate = rest.get().uri(props.ethRateUrl(), currency).retrieve().body(EthRate.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new PluginException(HttpStatus.UNPROCESSABLE_CONTENT, "UNSUPPORTED_CURRENCY");
         } catch (RestClientException e) {
             log.warn("Kurs nije dostupan: {}", e.getMessage());
             throw unavailable();
         }
-    }
-
-    private static BigDecimal positive(BigDecimal rate) {
-        if (rate == null || rate.signum() <= 0) {
+        if (rate == null || rate.data() == null || rate.data().amount() == null || rate.data().amount().signum() <= 0) {
             throw unavailable();
         }
-        return rate;
+        return rate.data().amount();
     }
 
     private static PluginException unavailable() {
