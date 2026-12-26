@@ -23,8 +23,18 @@ cd infra && docker compose up --build
 `generate-secrets.sh` dodaje samo tajne koje nedostaju, pa se posle izmene spiska tajni (npr. nov
 `psp-core/secrets_key`) samo ponovo pokrene.
 
+Isto važi i za `make-certs.sh` kada se doda nov servis (npr. `psp-gateway`).
+
 `init.sql` se izvršava samo nad praznom bazom, pa posle njegove izmene baze treba obrisati
 (`docker compose down -v`) i podići iznova.
+
+## Više instanci PSP-a
+
+```bash
+cd infra && docker compose up -d --scale psp-core=3
+```
+
+`psp-gateway` deli zahteve svim instancama i nove uključuje sam, bez restarta.
 
 ## PSP portal
 

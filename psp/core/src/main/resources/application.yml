@@ -13,6 +13,9 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  session:
+    jdbc:
+      initialize-schema: always
   ssl:
     bundle:
       pem:
@@ -28,6 +31,7 @@ spring:
 
 server:
   port: 8442
+  forward-headers-strategy: native
   ssl:
     bundle: server
   error:
