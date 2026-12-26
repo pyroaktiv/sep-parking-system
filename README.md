@@ -43,6 +43,20 @@ cd infra && docker compose up -d --scale psp-core=3
 (`PARKING-NS-01`) i plug-inovi `CARD` i `QR` upisuju se pri prvom pokretanju psp-core-a; `QR` je
 isključen dok plug-in ne bude spreman i uključuje se u portalu klijenta.
 
+## Plaćanje kriptovalutom
+
+Novac je test ETH na mreži Ethereum Sepolia. Pre prvog korišćenja:
+
+1. Upisati Etherscan ključ u `infra/secrets/crypto-plugin/etherscan_api_key` i pokrenuti
+   `docker compose up -d --force-recreate crypto-plugin`. Bez ključa se servis ne pokreće, a ostatak
+   sistema radi normalno.
+2. U PSP portalu, kao administrator, registrovati plug-in: šifra `CRYPTO`, adresa
+   `https://crypto-plugin:8452/crypto`, ključ iz `infra/secrets/crypto-plugin/plugin_crypto_key`.
+3. Prodavcu upisati adresu novčanika i uključiti pretplatu.
+
+Novčanik prodavca ne sme da bude nalog u istom MetaMask-u iz kog kupac plaća: MetaMask odbija
+transakciju sa poljem `data` ka sopstvenom nalogu.
+
 ## Razvoj frontenda
 
 ```bash

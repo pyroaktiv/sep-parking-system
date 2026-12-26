@@ -138,6 +138,22 @@ services:
       - { source: bank_plugin_ca_cert, target: ca_cert }
     networks: [psp-net]
 
+  # Jedna instanca, bez gateway-a: dve bi mogle istovremeno da pošalju isti refund.
+  crypto-plugin:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: psp/plugins/crypto-plugin } }
+    environment:
+      <<: *spring-env
+      PSP_CORE_URL: https://psp-gateway:8442
+    ports: ["8452:8452"]          # stranica za plaćanje kriptovalutom
+    secrets:
+      - { source: crypto_plugin_plugin_crypto_key, target: plugin_crypto_key }
+      - { source: crypto_plugin_etherscan_api_key, target: etherscan_api_key }
+      - { source: crypto_plugin_tls_cert, target: tls_cert }
+      - { source: crypto_plugin_tls_key, target: tls_key }
+      - { source: crypto_plugin_ca_cert, target: ca_cert }
+    networks: [psp-net]
+
   psp-gateway:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -265,6 +281,11 @@ secrets:
   bank_plugin_tls_cert:                   { file: ./secrets/bank-plugin/tls_cert }
   bank_plugin_tls_key:                    { file: ./secrets/bank-plugin/tls_key }
   bank_plugin_ca_cert:                    { file: ./secrets/bank-plugin/ca_cert }
+  crypto_plugin_plugin_crypto_key:        { file: ./secrets/crypto-plugin/plugin_crypto_key }
+  crypto_plugin_etherscan_api_key:        { file: ./secrets/crypto-plugin/etherscan_api_key }
+  crypto_plugin_tls_cert:                 { file: ./secrets/crypto-plugin/tls_cert }
+  crypto_plugin_tls_key:                  { file: ./secrets/crypto-plugin/tls_key }
+  crypto_plugin_ca_cert:                  { file: ./secrets/crypto-plugin/ca_cert }
   psp_gateway_tls_cert:                   { file: ./secrets/psp-gateway/tls_cert }
   psp_gateway_tls_key:                    { file: ./secrets/psp-gateway/tls_key }
   psp_gateway_ca_cert:                    { file: ./secrets/psp-gateway/ca_cert }

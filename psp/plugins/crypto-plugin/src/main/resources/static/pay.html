@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" />
+    <link rel="stylesheet" href="/pay.css" />
+    <title>Plaćanje kriptovalutom</title>
+  </head>
+  <body>
+    <header><span class="logo">P</span> PSP KRIPTO</header>
+    <main>
+      <section class="card">
+        <div class="title">
+          <h1>Plaćanje kriptovalutom</h1>
+          <span id="countdown" class="badge" hidden></span>
+        </div>
+        <dl id="details" hidden>
+          <dt>Opis:</dt><dd id="description"></dd>
+          <dt>Cena:</dt><dd id="price"></dd>
+          <dt>Za uplatu:</dt><dd id="eth" class="amount"></dd>
+          <dt>Novčanik:</dt><dd id="wallet" class="mono"></dd>
+          <dt>Mreža:</dt><dd>Ethereum Sepolia (test)</dd>
+        </dl>
+        <p id="message" class="message">Učitavanje…</p>
+        <a id="explorer" target="_blank" rel="noreferrer" hidden>Pogledaj transakciju na Etherscan-u</a>
+        <div class="actions">
+          <button id="cancel" class="neutral" hidden>Odustani</button>
+          <button id="pay" hidden>Plati</button>
+        </div>
+      </section>
+    </main>
+    <script src="/pay.js"></script>
+  </body>
+</html>

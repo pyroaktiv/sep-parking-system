@@ -15,6 +15,7 @@ declare -A NAMES=(
   [parking-frontend]="parking.local parking-frontend localhost 127.0.0.1"
   [psp-core]="psp.local psp-core localhost 127.0.0.1"
   [bank-plugin]="psp.local bank-plugin localhost 127.0.0.1"
+  [crypto-plugin]="psp.local crypto-plugin localhost 127.0.0.1"
   [psp-gateway]="psp.local psp-gateway localhost 127.0.0.1"
   [psp-frontend]="psp.local psp-frontend localhost 127.0.0.1"
   [bank-backend]="bank.local bank-backend localhost 127.0.0.1"

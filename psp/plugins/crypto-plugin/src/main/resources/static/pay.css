@@ -1,0 +1,48 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: #f4f1ea;
+  color: #000;
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+}
+
+header {
+  padding: 14px 24px;
+  background: #fff;
+  border-bottom: 4px solid #000;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.logo, .badge, .card, button {
+  border: 2px solid #000;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.logo, .badge { background: #ff9f43; padding: 2px 8px; }
+.badge { font-weight: 700; white-space: nowrap; }
+
+main { max-width: 640px; margin: 32px auto; padding: 0 16px; }
+.card { background: #fff; padding: 24px; }
+
+.title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { margin: 0; font-size: 24px; }
+
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 24px 0; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.amount { font-size: 24px; font-weight: 700; }
+.mono { font-family: ui-monospace, monospace; font-size: 14px; }
+
+.message { border: 2px solid #000; border-radius: 6px; background: #f4f1ea; padding: 12px; }
+.message.error { background: #e53935; color: #fff; }
+a { color: #000; font-weight: 700; }
+
+.actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+button { background: #ff9f43; padding: 10px 24px; font: inherit; font-weight: 700; cursor: pointer; }
+button.neutral { background: #fff; }
+button:hover:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+button:disabled { opacity: 0.5; cursor: default; }
