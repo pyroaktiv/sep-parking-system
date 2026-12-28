@@ -28,8 +28,12 @@ export function useLogout() {
   };
 }
 
+/** Pun pristup portalu: promenjena početna lozinka i podešen MFA. */
+export const isReady = (me: Me) => !me.mustChangePassword && me.mfaEnabled;
+
 export function homeFor(me: Me): string {
   if (me.mustChangePassword) return "/lozinka";
+  if (!me.mfaEnabled) return "/mfa";
   return me.role === "ADMIN" ? "/admin/klijenti" : "/portal";
 }
 
@@ -38,7 +42,7 @@ export function RequireAuth({ role, children }: { role?: Role; children: ReactNo
   const location = useLocation();
   if (isLoading) return <p className="p-8 font-heading">Učitavanje…</p>;
   if (!me) return <Navigate to="/prijava" replace state={{ from: location.pathname + location.search }} />;
-  if (role && (me.mustChangePassword || me.role !== role)) return <Navigate to={homeFor(me)} replace />;
+  if (role && (!isReady(me) || me.role !== role)) return <Navigate to={homeFor(me)} replace />;
   return <>{children}</>;
 }
 

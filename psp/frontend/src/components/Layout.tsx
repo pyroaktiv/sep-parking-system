@@ -4,7 +4,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useLogout, useMe } from "@/auth";
+import { isReady, useLogout, useMe } from "@/auth";
 import { cn } from "@/lib/utils";
 
 const link = ({ isActive }: { isActive: boolean }) =>
@@ -21,7 +21,7 @@ function Logo({ suffix }: { suffix: string }) {
 export function PortalLayout() {
   const { data: me } = useMe();
   const logout = useLogout();
-  const ready = me && !me.mustChangePassword;
+  const ready = me && isReady(me);
   return (
     <div className="min-h-screen">
       <header className="border-b-4 border-border bg-secondary-background">
@@ -30,6 +30,7 @@ export function PortalLayout() {
           {ready && me.role === "ADMIN" && (
             <nav className="flex flex-wrap gap-1">
               <NavLink to="/admin/klijenti" className={link}>Klijenti</NavLink>
+              <NavLink to="/admin/nalozi" className={link}>Nalozi</NavLink>
               <NavLink to="/admin/metode" className={link}>Načini plaćanja</NavLink>
               <NavLink to="/admin/transakcije" className={link}>Transakcije</NavLink>
               <NavLink to="/lozinka" className={link}>Lozinka</NavLink>

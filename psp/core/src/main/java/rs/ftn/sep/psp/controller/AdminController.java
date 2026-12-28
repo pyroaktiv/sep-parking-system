@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import rs.ftn.sep.psp.dto.PortalDtos.AccountResponse;
 import rs.ftn.sep.psp.dto.PortalDtos.ActiveRequest;
 import rs.ftn.sep.psp.dto.PortalDtos.ApiKeyResponse;
 import rs.ftn.sep.psp.dto.PortalDtos.ClientResponse;
@@ -28,6 +29,7 @@ import rs.ftn.sep.psp.dto.PortalDtos.PaymentMethodRequest;
 import rs.ftn.sep.psp.dto.PortalDtos.PaymentMethodResponse;
 import rs.ftn.sep.psp.dto.PortalDtos.SubscriptionSettingsRequest;
 import rs.ftn.sep.psp.dto.PortalDtos.TransactionResponse;
+import rs.ftn.sep.psp.service.AuthService;
 import rs.ftn.sep.psp.service.PluginRegistryService;
 import rs.ftn.sep.psp.service.PortalService;
 
@@ -39,6 +41,7 @@ public class AdminController {
 
     private final PortalService portal;
     private final PluginRegistryService registry;
+    private final AuthService authService;
 
     // ------------------------------------------------------------------ klijenti
 
@@ -64,6 +67,19 @@ public class AdminController {
     public CreatedUserResponse addUser(@AuthenticationPrincipal UUID adminId, @PathVariable UUID clientId,
             @Valid @RequestBody CreateUserRequest request) {
         return portal.addUser(clientId, request, adminId.toString());
+    }
+
+    // ------------------------------------------------------------------ nalozi
+
+    @GetMapping("/users")
+    public List<AccountResponse> users() {
+        return authService.accounts();
+    }
+
+    @PutMapping("/users/{userId}/active")
+    public AccountResponse setUserActive(@AuthenticationPrincipal UUID adminId, @PathVariable UUID userId,
+            @RequestBody ActiveRequest request) {
+        return authService.setActive(userId, request.active(), adminId);
     }
 
     // ------------------------------------------------------------------ prodavci i pretplate

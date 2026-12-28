@@ -22,7 +22,7 @@ import rs.ftn.sep.psp.repository.MerchantRepository;
 import rs.ftn.sep.psp.repository.MerchantSubscriptionRepository;
 import rs.ftn.sep.psp.repository.PaymentMethodRepository;
 import rs.ftn.sep.psp.repository.PspUserRepository;
-import rs.ftn.sep.psp.service.SecretCipher;
+import rs.ftn.sep.security.crypto.SecretCipher;
 
 /**
  * Početni podaci pri prvom pokretanju. Tajne nisu u repozitorijumu (PCI DSS 8.6.2): ključevi se

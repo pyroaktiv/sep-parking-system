@@ -20,6 +20,7 @@ x-spring: &spring
     - "parking.local:${PARKING_HOST_IP}"
     - "psp.local:${PSP_HOST_IP}"
     - "bank.local:${BANK_HOST_IP}"
+    - "shop.local:${SHOP_HOST_IP:-host-gateway}"
 
 x-postgres: &postgres
   image: postgres:16-alpine
@@ -154,6 +155,23 @@ services:
       - { source: crypto_plugin_ca_cert, target: ca_cert }
     networks: [psp-net]
 
+  # Jedna instanca, bez gateway-a: ishod plaćanja prijavljuju i povratak kupca i rekoncilijacija.
+  paypal-plugin:
+    <<: *spring
+    build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: psp/plugins/paypal-plugin } }
+    environment:
+      <<: *spring-env
+      PSP_CORE_URL: https://psp-gateway:8442
+    ports: ["8453:8453"]          # povratak kupca sa PayPal-a
+    secrets:
+      - { source: paypal_plugin_plugin_paypal_key, target: plugin_paypal_key }
+      - { source: paypal_plugin_paypal_client_id, target: paypal_client_id }
+      - { source: paypal_plugin_paypal_client_secret, target: paypal_client_secret }
+      - { source: paypal_plugin_tls_cert, target: tls_cert }
+      - { source: paypal_plugin_tls_key, target: tls_key }
+      - { source: paypal_plugin_ca_cert, target: ca_cert }
+    networks: [psp-net]
+
   psp-gateway:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -233,6 +251,23 @@ services:
       - { source: bank_frontend_ca_cert, target: ca_cert }
     networks: [bank-net]
 
+  # ======================================================================= DEMO PRODAVNICA
+  # Drugi klijent PSP-a; registruje se kroz portal dok PSP radi.
+  demo-shop:
+    build: ../demo-shop
+    restart: unless-stopped
+    environment:
+      PSP_BASE_URL: ${PSP_BASE_URL}
+    extra_hosts:
+      - "psp.local:${PSP_HOST_IP}"
+    ports: ["5176:5176"]          # kupovina i webhook PSP-a
+    secrets:
+      - { source: demo_shop_psp_api_key, target: psp_api_key }
+      - { source: demo_shop_tls_cert, target: tls_cert }
+      - { source: demo_shop_tls_key, target: tls_key }
+      - { source: demo_shop_ca_cert, target: ca_cert }
+    networks: [shop-net]
+
 networks:
   # Interne mreže: samo baza i backend njenog sistema, bez izlaza.
   parking-internal: { internal: true }
@@ -242,6 +277,7 @@ networks:
   parking-net: {}
   psp-net: {}
   bank-net: {}
+  shop-net: {}
   # Samo da bi port baze bio dostupan sa računara (Docker ne objavljuje port na internal mreži).
   db-access: {}
 
@@ -286,6 +322,12 @@ secrets:
   crypto_plugin_tls_cert:                 { file: ./secrets/crypto-plugin/tls_cert }
   crypto_plugin_tls_key:                  { file: ./secrets/crypto-plugin/tls_key }
   crypto_plugin_ca_cert:                  { file: ./secrets/crypto-plugin/ca_cert }
+  paypal_plugin_plugin_paypal_key:        { file: ./secrets/paypal-plugin/plugin_paypal_key }
+  paypal_plugin_paypal_client_id:         { file: ./secrets/paypal-plugin/paypal_client_id }
+  paypal_plugin_paypal_client_secret:     { file: ./secrets/paypal-plugin/paypal_client_secret }
+  paypal_plugin_tls_cert:                 { file: ./secrets/paypal-plugin/tls_cert }
+  paypal_plugin_tls_key:                  { file: ./secrets/paypal-plugin/tls_key }
+  paypal_plugin_ca_cert:                  { file: ./secrets/paypal-plugin/ca_cert }
   psp_gateway_tls_cert:                   { file: ./secrets/psp-gateway/tls_cert }
   psp_gateway_tls_key:                    { file: ./secrets/psp-gateway/tls_key }
   psp_gateway_ca_cert:                    { file: ./secrets/psp-gateway/ca_cert }
@@ -307,3 +349,8 @@ secrets:
   bank_frontend_tls_cert:                 { file: ./secrets/bank-frontend/tls_cert }
   bank_frontend_tls_key:                  { file: ./secrets/bank-frontend/tls_key }
   bank_frontend_ca_cert:                  { file: ./secrets/bank-frontend/ca_cert }
+
+  demo_shop_psp_api_key:                  { file: ./secrets/demo-shop/psp_api_key }
+  demo_shop_tls_cert:                     { file: ./secrets/demo-shop/tls_cert }
+  demo_shop_tls_key:                      { file: ./secrets/demo-shop/tls_key }
+  demo_shop_ca_cert:                      { file: ./secrets/demo-shop/ca_cert }

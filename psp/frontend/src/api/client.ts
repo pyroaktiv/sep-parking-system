@@ -28,6 +28,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, { ...init, method, headers, credentials: "same-origin" });
   if (res.status === 204) return undefined as T;
 
+  if (res.status === 429) {
+    throw new ApiError(res.status, "TOO_MANY_REQUESTS", "Previše pokušaja. Sačekajte malo, pa pokušajte ponovo.");
+  }
   const text = await res.text();
   const body = text ? JSON.parse(text) : undefined;
   if (!res.ok) {

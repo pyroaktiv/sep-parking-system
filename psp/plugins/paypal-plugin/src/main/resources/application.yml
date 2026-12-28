@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: paypal-plugin
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  config:
+    import: optional:configtree:${SECRETS_DIR:/run/secrets}/
+  ssl:
+    bundle:
+      pem:
+        server:
+          keystore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/tls_cert
+            private-key: file:${SECRETS_DIR:/run/secrets}/tls_key
+          options:
+            enabled-protocols: TLSv1.3,TLSv1.2
+        client:
+          truststore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/ca_cert
+
+server:
+  port: 8453
+  ssl:
+    bundle: server
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+plugin:
+  public-url: ${PAYPAL_PLUGIN_PUBLIC_URL:https://psp.local:8453}
+  return-url: ${PSP_PUBLIC_URL:https://psp.local:5174}/checkout/povratak
+  psp-core-url: ${PSP_CORE_URL:https://psp-core:8442}
+  key: ${plugin_paypal_key}
+  paypal-url: ${PAYPAL_URL:https://api-m.sandbox.paypal.com}
+  client-id: ${paypal_client_id}
+  client-secret: ${paypal_client_secret}
+  exchange-rate-url: https://kurs.resenje.org/api/v1/currencies/{currency}/rates/today

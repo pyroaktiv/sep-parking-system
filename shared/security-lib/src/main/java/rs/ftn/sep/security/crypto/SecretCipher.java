@@ -1,4 +1,4 @@
-package rs.ftn.sep.psp.service;
+package rs.ftn.sep.security.crypto;
 
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
@@ -7,14 +7,11 @@ import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.stereotype.Component;
-import rs.ftn.sep.psp.config.PspProperties;
 
 /**
- * Šifrovanje tajni koje se moraju pročitati (HMAC ključevi prodavaca i plug-inova): AES-256-GCM
+ * Šifrovanje tajni koje se moraju pročitati (HMAC ključevi, TOTP tajne): AES-256-GCM
  * ključem SECRETS_KEY iz Docker secret-a, koji nikad nije u bazi. Zapis je IV (12 B) i šifrat sa tagom.
  */
-@Component
 public class SecretCipher {
 
     private static final int IV_LENGTH = 12;
@@ -23,8 +20,8 @@ public class SecretCipher {
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec key;
 
-    public SecretCipher(PspProperties props) {
-        byte[] raw = Base64.getDecoder().decode(props.secretsKey().trim());
+    public SecretCipher(String base64Key) {
+        byte[] raw = Base64.getDecoder().decode(base64Key.trim());
         if (raw.length != 32) {
             throw new IllegalStateException("secrets_key mora biti 256-bitni ključ (base64)");
         }

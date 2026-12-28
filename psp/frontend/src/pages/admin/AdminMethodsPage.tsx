@@ -85,7 +85,7 @@ export function AdminMethodsPage() {
           <CardContent>
             <form onSubmit={submit} className="grid gap-3">
               <Field id="code" label="Šifra (npr. PAYPAL)" pattern="[A-Za-z0-9_]{2,20}" />
-              <Field id="baseUrl" label="Adresa plug-ina" type="url" pattern="https://.*" placeholder="https://paypal-plugin:8452" />
+              <Field id="baseUrl" label="Adresa plug-ina" type="url" pattern="https://.*" placeholder="https://paypal-plugin:8453/paypal" />
               <Field id="pluginKey" label="HMAC ključ plug-ina (base64)" type="password" autoComplete="off" />
               <ErrorBox error={register.error} />
               {registered && (

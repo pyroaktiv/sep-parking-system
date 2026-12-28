@@ -4,12 +4,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CodeForm } from "@/components/CodeForm";
 import { ErrorBox, Field } from "@/components/Layout";
 import { post } from "@/api/client";
 import type { Me } from "@/api/types";
-import { homeFor, useMe } from "@/auth";
+import { homeFor, isReady, useMe } from "@/auth";
 
-function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
+export function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-md">
       <Card>
@@ -20,36 +21,57 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
   );
 }
 
+/**
+ * Lozinka i kod se šalju zajedno, tek sa drugog ekrana. On se zato prikazuje i kada je lozinka
+ * pogrešna, a odgovor servera ne otkriva koji faktor nije prošao (PCI DSS 8.5.1).
+ */
 export function LoginPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from;
+  const [credentials, setCredentials] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function submitPassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    setBusy(true);
     setError(null);
+    setCredentials({ username: String(form.get("username")), password: String(form.get("password")) });
+  }
+
+  async function login(code: string | null) {
+    setBusy(true);
     try {
-      const me = await post<Me>("/api/auth/login", { username: form.get("username"), password: form.get("password") });
+      const me = await post<Me>("/api/auth/login", { ...credentials, code });
       qc.setQueryData(["me"], me);
-      navigate(me.mustChangePassword ? "/lozinka" : from ?? homeFor(me), { replace: true });
+      navigate(isReady(me) ? from ?? homeFor(me) : homeFor(me), { replace: true });
     } catch (err) {
       setError(err);
+      setCredentials(null);
     } finally {
       setBusy(false);
     }
   }
 
+  if (credentials) {
+    return (
+      <AuthCard title="Kod iz aplikacije">
+        <CodeForm busy={busy} submitLabel="Prijavi se" onSubmit={login} />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="neutral" size="sm" disabled={busy} onClick={() => login(null)}>Prva prijava, još nemam kod</Button>
+          <Button variant="neutral" size="sm" disabled={busy} onClick={() => setCredentials(null)}>Nazad</Button>
+        </div>
+      </AuthCard>
+    );
+  }
   return (
     <AuthCard title="Prijava na PSP portal">
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submitPassword} className="grid gap-4">
         <Field id="username" label="Korisničko ime" autoComplete="username" />
         <Field id="password" label="Lozinka" type="password" autoComplete="current-password" />
         <ErrorBox error={error} />
-        <Button type="submit" disabled={busy}>Prijavi se</Button>
+        <Button type="submit">Nastavi</Button>
         <p className="text-sm">Naloge klijenata otvara administrator PSP-a.</p>
       </form>
     </AuthCard>

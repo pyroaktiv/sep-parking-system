@@ -11,7 +11,7 @@ mkcert -install
 infra/generate-secrets.sh
 infra/certs/make-certs.sh
 cp infra/.env.example infra/.env
-echo "127.0.0.1 parking.local psp.local bank.local" | sudo tee -a /etc/hosts
+echo "127.0.0.1 parking.local psp.local bank.local shop.local" | sudo tee -a /etc/hosts
 ```
 
 ## Pokretanje
@@ -39,7 +39,8 @@ cd infra && docker compose up -d --scale psp-core=3
 ## PSP portal
 
 `https://psp.local:5174/prijava`, korisnik `admin`, početna lozinka je u
-`infra/secrets/psp-core/admin_initial_password` i menja se pri prvoj prijavi. Prodavac parkinga
+`infra/secrets/psp-core/admin_initial_password` i menja se pri prvoj prijavi. Zatim se podešava MFA: QR kod se
+skenira aplikacijom Google ili Microsoft Authenticator, a pri svakoj sledećoj prijavi traži se kod. Prodavac parkinga
 (`PARKING-NS-01`) i plug-inovi `CARD` i `QR` upisuju se pri prvom pokretanju psp-core-a; `QR` je
 isključen dok plug-in ne bude spreman i uključuje se u portalu klijenta.
 
@@ -56,6 +57,46 @@ Novac je test ETH na mreži Ethereum Sepolia. Pre prvog korišćenja:
 
 Novčanik prodavca ne sme da bude nalog u istom MetaMask-u iz kog kupac plaća: MetaMask odbija
 transakciju sa poljem `data` ka sopstvenom nalogu.
+
+## Plaćanje putem PayPal-a
+
+Pre prvog korišćenja, na https://developer.paypal.com:
+
+1. Napraviti sandbox nalog prodavca (*Business*) i kupca (*Personal*). Prodavcu dodati stanje ili račun u EUR, da
+   PayPal uplatu ne bi ostavio na čekanju.
+2. Pod *Apps & Credentials* napraviti aplikaciju za nalog prodavca i upisati *Client ID* i *Secret* u
+   `infra/secrets/paypal-plugin/paypal_client_id` i `paypal_client_secret`, pa pokrenuti
+   `docker compose up -d --force-recreate paypal-plugin`.
+3. U PSP portalu, kao administrator, registrovati plug-in: šifra `PAYPAL`, adresa
+   `https://paypal-plugin:8453/paypal`, ključ iz `infra/secrets/paypal-plugin/plugin_paypal_key`.
+4. Prodavcu upisati PayPal ID trgovca (*Account ID* naloga prodavca, 13 znakova) i uključiti pretplatu.
+
+## Demo prodavnica
+
+Drugi klijent PSP-a, na `https://shop.local:5176`. Registruje se dok PSP radi:
+
+1. U PSP portalu napraviti klijenta, pa prodavca sa šifrom `DEMO-SHOP-01`, webhook adresom
+   `https://shop.local:5176/api/psp/webhook` i adresom `https://shop.local:5176/rezultat` za sva tri povratka.
+2. API ključ, koji se prikazuje samo jednom, upisati u `infra/secrets/demo-shop/psp_api_key` i pokrenuti
+   `docker compose up -d --force-recreate demo-shop`.
+3. Uključiti pretplate; za karticu je `MERCHANT_ID` kod banke `BANK-MERCH-0001`.
+
+## Test 2: jedan klijent preopterećuje PSP
+
+Demo prodavnica mora da ima uključenu karticu. Kupci i napadač se pokreću odvojeno, svaki u svom
+terminalu, iz korena repozitorijuma:
+
+```powershell
+$locust = "run","--rm","-v","${PWD}/load-tests:/mnt/locust","-v","${PWD}/infra/secrets:/secrets",
+  "--add-host","psp.local:host-gateway","--add-host","bank.local:host-gateway","--add-host","shop.local:host-gateway",
+  "-e","SECRETS_DIR=/secrets","-e","CA_CERT=/secrets/psp-core/ca_cert","-e","TEST_CARD=broj|IME PREZIME|MM/GG|CVV"
+docker @locust -p 8089:8089 locustio/locust -f /mnt/locust/test2.py Buyer -u 5 --autostart
+docker @locust -p 8090:8089 locustio/locust -f /mnt/locust/test2.py Flooder -u 3000 -r 1000 --processes 4 --autostart
+```
+
+Grafici su na `http://localhost:8089` (kupci) i `http://localhost:8090` (napadač).
+Test kartice banka upisuje u `/tmp/test-kartice.txt` u svom kontejneru. Napad ostavlja hiljade nedovršenih
+transakcija, pa posle testa baze treba obrisati (`docker compose down -v`).
 
 ## Razvoj frontenda
 

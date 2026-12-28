@@ -22,13 +22,15 @@ import org.springframework.web.bind.annotation.RestController;
 import rs.ftn.sep.psp.config.SecurityConfig;
 import rs.ftn.sep.psp.dto.PortalDtos.ChangePasswordRequest;
 import rs.ftn.sep.psp.dto.PortalDtos.LoginRequest;
+import rs.ftn.sep.psp.dto.PortalDtos.MfaCodeRequest;
+import rs.ftn.sep.psp.dto.PortalDtos.MfaSetupResponse;
 import rs.ftn.sep.psp.dto.PortalDtos.UserResponse;
 import rs.ftn.sep.psp.model.PspUser;
 import rs.ftn.sep.psp.service.AuthService;
 
 /**
- * Prijava na portal serverskom sesijom (O18). Dok korisnik ne promeni početnu lozinku, sesija nosi
- * samo pravo na promenu lozinke (PCI DSS 8.3.5).
+ * Prijava na portal serverskom sesijom (O18). Dok korisnik ne promeni početnu lozinku (PCI DSS 8.3.5) i
+ * ne podesi MFA (8.4), sesija nosi samo pravo na taj korak.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -46,7 +48,7 @@ public class AuthController {
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        PspUser user = authService.login(request.username(), request.password());
+        PspUser user = authService.login(request.username(), request.password(), request.code());
         startSession(user, httpRequest, httpResponse);
         return UserResponse.from(user);
     }
@@ -59,13 +61,28 @@ public class AuthController {
         return UserResponse.from(user);
     }
 
+    @PostMapping("/mfa/setup")
+    public MfaSetupResponse startMfaSetup(@AuthenticationPrincipal UUID userId) {
+        return authService.startMfaSetup(userId);
+    }
+
+    @PostMapping("/mfa/confirm")
+    public UserResponse confirmMfaSetup(@AuthenticationPrincipal UUID userId, @Valid @RequestBody MfaCodeRequest request,
+            HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        PspUser user = authService.confirmMfaSetup(userId, request.code());
+        startSession(user, httpRequest, httpResponse);
+        return UserResponse.from(user);
+    }
+
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal UUID userId) {
         return UserResponse.from(authService.get(userId));
     }
 
     private void startSession(PspUser user, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        String authority = user.isMustChangePassword() ? SecurityConfig.PASSWORD_CHANGE_REQUIRED : "ROLE_" + user.getRole();
+        String authority = user.isMustChangePassword() ? SecurityConfig.PASSWORD_CHANGE_REQUIRED
+                : !user.isMfaEnabled() ? SecurityConfig.MFA_SETUP_REQUIRED
+                : "ROLE_" + user.getRole();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 user.getId(), null, List.of(new SimpleGrantedAuthority(authority))));

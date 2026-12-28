@@ -13,6 +13,7 @@ import rs.ftn.sep.psp.dto.PortalDtos.PaymentMethodResponse;
 import rs.ftn.sep.psp.exception.ApiException;
 import rs.ftn.sep.psp.model.PaymentMethod;
 import rs.ftn.sep.psp.repository.PaymentMethodRepository;
+import rs.ftn.sep.security.crypto.SecretCipher;
 
 /**
  * Registar plug-inova (O9): novi način plaćanja se dodaje tako što se podigne servis, a administrator

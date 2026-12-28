@@ -24,6 +24,7 @@
         <module>psp/core</module>
         <module>psp/plugins/bank-plugin</module>
         <module>psp/plugins/crypto-plugin</module>
+        <module>psp/plugins/paypal-plugin</module>
         <module>bank/backend</module>
     </modules>
 
