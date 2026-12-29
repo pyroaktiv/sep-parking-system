@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClientException;
 import rs.ftn.sep.bankplugin.config.PluginProperties;
 import rs.ftn.sep.bankplugin.dto.BankCreateRequest;
 import rs.ftn.sep.bankplugin.dto.BankCreated;
+import rs.ftn.sep.bankplugin.dto.BankRefund;
 import rs.ftn.sep.bankplugin.dto.BankStatus;
 import rs.ftn.sep.bankplugin.exception.PluginException;
 import rs.ftn.sep.security.hmac.HmacClientInterceptor;
@@ -67,6 +68,21 @@ public class BankClient {
                 .uri(BASE + "?merchantId={m}&stan={s}&pspTimestamp={t}", merchantId, stan, pspTimestamp.toString())
                 .retrieve()
                 .body(BankStatus.class));
+    }
+
+    public Optional<BankRefund> refund(String paymentId) {
+        try {
+            return Optional.ofNullable(rest.post()
+                    .uri(BASE + "/{id}/refund", paymentId)
+                    .retrieve()
+                    .body(BankRefund.class));
+        } catch (HttpClientErrorException.NotFound | HttpClientErrorException.UnprocessableContent e) {
+            log.warn("Banka je odbila povraćaj za {}: HTTP {}", paymentId, e.getStatusCode().value());
+            return Optional.empty();
+        } catch (RestClientException e) {
+            log.warn("Banka nije dostupna: {}", e.getMessage());
+            throw new PluginException(HttpStatus.BAD_GATEWAY, "BANK_UNAVAILABLE");
+        }
     }
 
     private Optional<BankStatus> get(Supplier<BankStatus> call) {

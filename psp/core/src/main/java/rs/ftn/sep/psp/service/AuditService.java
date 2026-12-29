@@ -50,6 +50,18 @@ public class AuditService {
         log(actorType, actorId, "STATUS_CHANGED", "TRANSACTION", transactionId, "SUCCESS", details);
     }
 
+    public void refundRequested(String actorType, String actorId, String transactionId, String globalTransactionId,
+            String reason) {
+        log(actorType, actorId, "REFUND_REQUESTED", "TRANSACTION", transactionId, "SUCCESS",
+                Map.of("globalTransactionId", globalTransactionId, "reason", reason));
+    }
+
+    public void refundFinished(String transactionId, boolean completed, String externalRefundId) {
+        log("SYSTEM", "refund", completed ? "REFUND_COMPLETED" : "REFUND_FAILED", "TRANSACTION", transactionId,
+                completed ? "SUCCESS" : "FAILURE",
+                externalRefundId == null ? null : Map.of("externalRefundId", externalRefundId));
+    }
+
     private static String sourceIp() {
         return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs
                 ? attrs.getRequest().getRemoteAddr()

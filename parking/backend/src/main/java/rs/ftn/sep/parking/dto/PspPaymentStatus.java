@@ -17,4 +17,8 @@ public record PspPaymentStatus(
     public boolean isSuccess() {
         return "SUCCESS".equals(status);
     }
+
+    public boolean isFinal() {
+        return !"CREATED".equals(status) && !"PENDING".equals(status);
+    }
 }

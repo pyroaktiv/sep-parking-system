@@ -14,6 +14,7 @@ import rs.ftn.sep.bankplugin.service.BankPaymentService;
 import rs.ftn.sep.plugin.api.PluginDescriptor;
 import rs.ftn.sep.plugin.api.PluginResult;
 import rs.ftn.sep.plugin.api.PluginTransaction;
+import rs.ftn.sep.plugin.api.RefundResponse;
 import rs.ftn.sep.plugin.api.StartPaymentResponse;
 
 @RestController
@@ -45,9 +46,15 @@ public class CardController {
     }
 
     @PostMapping("/payments/status")
-    public List<PluginResult> status(@RequestBody PluginTransaction tx, Principal principal) {
+    public PluginResult status(@RequestBody PluginTransaction tx, Principal principal) {
         requireCore(principal);
         return payments.status(tx);
+    }
+
+    @PostMapping("/payments/refund")
+    public RefundResponse refund(@RequestBody PluginTransaction tx, Principal principal) {
+        requireCore(principal);
+        return payments.refund(tx);
     }
 
     private static void requireCore(Principal principal) {

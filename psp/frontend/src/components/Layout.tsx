@@ -33,6 +33,7 @@ export function PortalLayout() {
               <NavLink to="/admin/nalozi" className={link}>Nalozi</NavLink>
               <NavLink to="/admin/metode" className={link}>Načini plaćanja</NavLink>
               <NavLink to="/admin/transakcije" className={link}>Transakcije</NavLink>
+              <NavLink to="/admin/audit" className={link}>Audit log</NavLink>
               <NavLink to="/lozinka" className={link}>Lozinka</NavLink>
             </nav>
           )}

@@ -10,6 +10,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    open-in-view: false
     defer-datasource-initialization: true
   sql:
     init:

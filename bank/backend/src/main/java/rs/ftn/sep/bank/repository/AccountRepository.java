@@ -20,4 +20,8 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query("update Account a set a.available = a.available - :amount "
             + "where a.id = :id and a.available >= :amount")
     int reserve(UUID id, long amount);
+
+    @Modifying
+    @Query("update Account a set a.available = a.available + :amount where a.id = :id")
+    int credit(UUID id, long amount);
 }

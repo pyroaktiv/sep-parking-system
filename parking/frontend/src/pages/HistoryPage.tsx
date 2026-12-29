@@ -44,6 +44,7 @@ export function HistoryPage() {
                 <TableCell>
                   <Badge className={statusColor[o.status]}>{statusLabel[o.status]}</Badge>
                   {o.status === "FAILED" && <div className="mt-1 text-xs">{failureText(o.failureReason)}</div>}
+                  {o.refunded && <div className="mt-1 text-xs font-heading">povraćaj novca</div>}
                 </TableCell>
                 <TableCell className="font-mono text-xs">{o.globalTransactionId ?? "–"}</TableCell>
               </TableRow>

@@ -22,6 +22,7 @@ import rs.ftn.sep.psp.exception.ApiException;
 import rs.ftn.sep.psp.model.Merchant;
 import rs.ftn.sep.psp.model.MerchantSubscription;
 import rs.ftn.sep.psp.model.PaymentTransaction;
+import rs.ftn.sep.psp.model.RefundStatus;
 import rs.ftn.sep.psp.model.TransactionStatus;
 import rs.ftn.sep.psp.model.WebhookStatus;
 import rs.ftn.sep.psp.repository.MerchantRepository;
@@ -100,6 +101,18 @@ public class PaymentService {
                 .orElseThrow(() -> ApiException.notFound("Transakcija"));
     }
 
+    @Transactional
+    public void requestRefund(String merchantCode, String merchantOrderId) {
+        PaymentTransaction t = findForMerchant(merchantCode, merchantOrderId);
+        if (t.getRefundStatus() != null) {
+            return;
+        }
+        if (t.getStatus() != TransactionStatus.SUCCESS) {
+            throw ApiException.conflict("NOT_PAID", "Transakcija nije uspešno plaćena, pa nema šta da se vrati.");
+        }
+        startRefund(t, "MERCHANT_REQUEST", "API_CLIENT", merchantCode);
+    }
+
     public String checkoutUrl(PaymentTransaction t) {
         return props.checkoutUrl() + "/" + t.getId();
     }
@@ -157,19 +170,27 @@ public class PaymentService {
         if (r.globalTransactionId().equals(t.getGlobalTransactionId())) {
             return;
         }
+        if (t.getGlobalTransactionId() != null) {
+            secondPayment(t, r, actorType, actorId);
+            return;
+        }
+        boolean wrongAmount = t.getChargedAmount() != null && r.chargedAmount() != null
+                && t.getChargedAmount().compareTo(r.chargedAmount()) != 0;
+        recordPayment(t, r);
         if (t.getStatus() != TransactionStatus.PENDING) {
-            refundRequired(t, r, t.getStatus() == TransactionStatus.SUCCESS ? "DUPLICATE" : "LATE_PAYMENT", actorType, actorId);
-            return;
-        }
-        if (r.occurredAt().isAfter(t.getExpiresAt())) {
+            startRefund(t, "LATE_PAYMENT", actorType, actorId);
+        } else if (r.occurredAt().isAfter(t.getExpiresAt())) {
             finish(t, TransactionStatus.EXPIRED, null, actorType, actorId);
-            refundRequired(t, r, "LATE_PAYMENT", actorType, actorId);
-            return;
+            startRefund(t, "LATE_PAYMENT", actorType, actorId);
+        } else if (wrongAmount) {
+            finish(t, TransactionStatus.FAILED, "WRONG_AMOUNT", actorType, actorId);
+            startRefund(t, "WRONG_AMOUNT", actorType, actorId);
+        } else {
+            finish(t, TransactionStatus.SUCCESS, null, actorType, actorId);
         }
-        if (t.getChargedAmount() != null && r.chargedAmount() != null && t.getChargedAmount().compareTo(r.chargedAmount()) != 0) {
-            refundRequired(t, r, "WRONG_AMOUNT", actorType, actorId);
-            return;
-        }
+    }
+
+    private static void recordPayment(PaymentTransaction t, PluginResult r) {
         t.setGlobalTransactionId(r.globalTransactionId());
         t.setOccurredAt(r.occurredAt());
         t.setChargedAmount(Objects.requireNonNullElse(r.chargedAmount(),
@@ -182,23 +203,29 @@ public class PaymentService {
         if (r.methodData() != null) {
             t.setMethodData(r.methodData());
         }
-        finish(t, TransactionStatus.SUCCESS, null, actorType, actorId);
     }
 
-    /**
-     * Uplata koja ne sme da ispuni transakciju (O14). Na KT1 se samo beleži; tabela refund i njeno
-     * izvršenje kroz plug-in dodaju se na KO. Kod kartice i QR-a ovaj slučaj ne nastaje (ugovor plug-ina).
-     */
-    private void refundRequired(PaymentTransaction t, PluginResult r, String reason, String actorType, String actorId) {
-        log.warn("Uplata {} za transakciju {} zahteva povraćaj ({})", r.globalTransactionId(), t.getId(), reason);
+    private void startRefund(PaymentTransaction t, String reason, String actorType, String actorId) {
+        t.setRefundStatus(RefundStatus.REQUESTED);
+        t.setRefundNextAttemptAt(Instant.now());
+        audit.refundRequested(actorType, actorId, t.getId().toString(), t.getGlobalTransactionId(), reason);
+    }
+
+    private void secondPayment(PaymentTransaction t, PluginResult r, String actorType, String actorId) {
+        log.warn("Druga uplata {} za transakciju {} zahteva ručni povraćaj", r.globalTransactionId(), t.getId());
         audit.log(actorType, actorId, "REFUND_REQUIRED", "TRANSACTION", t.getId().toString(), "SUCCESS",
-                Map.of("globalTransactionId", r.globalTransactionId(), "reason", reason));
+                Map.of("globalTransactionId", r.globalTransactionId(), "reason", "DUPLICATE"));
+    }
+
+    public static boolean hasNoPaymentAddress(PaymentTransaction t) {
+        return t.getStatus() == TransactionStatus.CREATED
+                || (t.getStatus() == TransactionStatus.PENDING && t.getRedirectUrl() == null);
     }
 
     /** Transakcija čiji način plaćanja nije izabran posle roka sama prelazi u EXPIRED. */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean expireIfDue(PaymentTransaction t) {
-        if (t.getStatus() != TransactionStatus.CREATED || t.getExpiresAt().isAfter(Instant.now())) {
+        if (!hasNoPaymentAddress(t) || t.getExpiresAt().isAfter(Instant.now())) {
             return false;
         }
         finish(t, TransactionStatus.EXPIRED, null, "SYSTEM", "expiry");
@@ -235,6 +262,7 @@ public class PaymentService {
                 t.getStan(),
                 t.getPspTimestamp(),
                 t.getExternalId(),
+                t.getGlobalTransactionId(),
                 t.getChargedAmount(),
                 t.getChargedCurrency(),
                 t.getMethodData() == null ? null : new HashMap<>(t.getMethodData()),

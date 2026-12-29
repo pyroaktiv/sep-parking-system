@@ -38,7 +38,9 @@ import org.hibernate.type.SqlTypes;
         },
         indexes = {
             @Index(columnList = "status, expires_at"),
-            @Index(columnList = "webhook_status, webhook_next_attempt_at")
+            @Index(columnList = "webhook_status, webhook_next_attempt_at"),
+            @Index(columnList = "status, next_check_at"),
+            @Index(columnList = "refund_status, refund_next_attempt_at")
         })
 @Getter
 @Setter
@@ -119,6 +121,19 @@ public class PaymentTransaction {
     /** Podaci specifični za metod; nikad kartični podaci. */
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> methodData;
+
+    @Column(name = "next_check_at")
+    private Instant nextCheckAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "refund_status", length = 10)
+    private RefundStatus refundStatus;
+
+    @Column(name = "refund_next_attempt_at")
+    private Instant refundNextAttemptAt;
+
+    @Column(length = 100)
+    private String externalRefundId;
 
     // ---------------------------------------------------------------- isporuka webhook-a (O1)
 

@@ -15,6 +15,7 @@ public record PluginTransaction(
         String stan,
         Instant pspTimestamp,
         String externalId,
+        String globalTransactionId,
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigInteger chargedAmount,
         String chargedCurrency,
         Map<String, Object> methodData,

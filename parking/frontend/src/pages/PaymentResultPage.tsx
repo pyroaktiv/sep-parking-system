@@ -59,6 +59,7 @@ export function PaymentResultPage() {
           <PageTitle>Plaćanje nije uspelo</PageTitle>
           <Box color="bg-danger text-white">
             <p className="font-heading">{failureText(o.failureReason)}</p>
+            {o.refunded && <p className="mt-2">Novac se vraća istim načinom plaćanja.</p>}
           </Box>
           <Link to={`/parkiranje/novo?zona=${o.zoneId}&tablica=${o.plate}&jedinica=${o.units}`}
                 className={`${buttonVariants()} mt-6`}>

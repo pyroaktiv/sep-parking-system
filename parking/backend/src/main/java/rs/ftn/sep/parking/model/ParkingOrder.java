@@ -21,7 +21,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(indexes = @Index(name = "parking_order_status_expires_at", columnList = "status, expires_at"),
+@Table(indexes = {
+            @Index(name = "parking_order_status_expires_at", columnList = "status, expires_at"),
+            @Index(name = "parking_order_refund_status", columnList = "refund_status")
+        },
         check = @CheckConstraint(name = "parking_order_amount_check", constraint = "amount = units * unit_price"))
 @Getter
 @Setter
@@ -89,6 +92,10 @@ public class ParkingOrder {
     private String globalTransactionId;
 
     private Instant paidAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private RefundStatus refundStatus;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

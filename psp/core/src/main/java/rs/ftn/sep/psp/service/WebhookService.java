@@ -3,7 +3,9 @@ package rs.ftn.sep.psp.service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -26,7 +28,7 @@ import rs.ftn.sep.psp.repository.PaymentTransactionRepository;
 @RequiredArgsConstructor
 public class WebhookService {
 
-    private static final int BATCH = 20;
+    private static final int MAX_PARALLEL = 20;
     private static final int MAX_ATTEMPTS = 10;
     /** Dok se poruka šalje, red je „rezervisan”, pa ga druga instanca PSP-a ne uzima. */
     private static final Duration LEASE = Duration.ofMinutes(1);
@@ -37,16 +39,26 @@ public class WebhookService {
     private final WebhookClient webhookClient;
     private final KeyService keys;
     private final TransactionTemplate tx;
+    private final Map<UUID, WorkerSlots> slotsByMerchant = new ConcurrentHashMap<>();
 
-    @Scheduled(fixedDelay = 3_000, initialDelay = 10_000)
+    @Scheduled(fixedDelay = 1_000, initialDelay = 10_000)
     public void deliverDue() {
+        transactions.findMerchantsWithDueWebhooks(Instant.now()).forEach(this::deliverDue);
+    }
+
+    private void deliverDue(UUID merchantId) {
+        WorkerSlots slots = slotsByMerchant.computeIfAbsent(merchantId, id -> new WorkerSlots(MAX_PARALLEL));
+        int free = slots.free();
+        if (free == 0) {
+            return;
+        }
         List<UUID> due = tx.execute(s -> {
             Instant now = Instant.now();
-            List<PaymentTransaction> locked = transactions.lockDueWebhooks(now, BATCH);
+            List<PaymentTransaction> locked = transactions.lockDueWebhooks(merchantId, now, free);
             locked.forEach(t -> t.setWebhookNextAttemptAt(now.plus(LEASE)));
             return locked.stream().map(PaymentTransaction::getId).toList();
         });
-        due.forEach(this::deliver);
+        due.forEach(id -> slots.run(() -> deliver(id)));
     }
 
     private void deliver(UUID id) {
