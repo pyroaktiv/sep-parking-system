@@ -25,20 +25,27 @@ public final class PortalDtos {
 
     // ------------------------------------------------------------------ prijava
 
-    public record LoginRequest(@NotBlank String username, @NotBlank String password) {
+    /** Kod iz Authenticator aplikacije; prazan samo dok korisnik nije podesio MFA. */
+    public record LoginRequest(@NotBlank String username, @NotBlank String password, String code) {
+    }
+
+    public record MfaSetupResponse(String secret, String otpAuthUri) {
+    }
+
+    public record MfaCodeRequest(@NotBlank String code) {
     }
 
     public record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank @Size(min = 12, max = 72) String newPassword) {
     }
 
     public record UserResponse(UUID id, String username, String fullName, String role, UUID clientId, String clientName,
-            boolean mustChangePassword) {
+            boolean mustChangePassword, boolean mfaEnabled) {
 
         public static UserResponse from(PspUser u) {
             return new UserResponse(u.getId(), u.getUsername(), u.getFullName(), u.getRole().name(),
                     u.getClient() == null ? null : u.getClient().getId(),
                     u.getClient() == null ? null : u.getClient().getName(),
-                    u.isMustChangePassword());
+                    u.isMustChangePassword(), u.isMfaEnabled());
         }
     }
 
@@ -62,6 +69,17 @@ public final class PortalDtos {
 
         public static UserSummary from(PspUser u) {
             return new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isMustChangePassword(), u.getLastLoginAt());
+        }
+    }
+
+    /** Red u pregledu svih naloga (PCI DSS 7.2.4). */
+    public record AccountResponse(UUID id, String username, String fullName, String role, String clientName, boolean active,
+            boolean mfaEnabled, Instant lockedUntil, Instant lastLoginAt) {
+
+        public static AccountResponse from(PspUser u) {
+            return new AccountResponse(u.getId(), u.getUsername(), u.getFullName(), u.getRole().name(),
+                    u.getClient() == null ? null : u.getClient().getName(), u.isActive(), u.isMfaEnabled(),
+                    u.getLockedUntil(), u.getLastLoginAt());
         }
     }
 

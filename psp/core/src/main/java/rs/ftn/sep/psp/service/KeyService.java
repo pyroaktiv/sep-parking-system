@@ -9,6 +9,7 @@ import rs.ftn.sep.psp.model.Merchant;
 import rs.ftn.sep.psp.model.PaymentMethod;
 import rs.ftn.sep.psp.repository.MerchantRepository;
 import rs.ftn.sep.psp.repository.PaymentMethodRepository;
+import rs.ftn.sep.security.crypto.SecretCipher;
 
 /** HMAC ključevi veza parking ↔ PSP i psp-core ↔ plug-in (5.3); u bazi su šifrovani. */
 @Service

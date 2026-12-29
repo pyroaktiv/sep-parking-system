@@ -83,6 +83,10 @@ public class OrderService {
             order.setPspTransactionId(response.pspTransactionId());
             order.setCheckoutUrl(response.checkoutUrl());
             return orders.save(order);
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            fail(order, "PSP_UNAVAILABLE");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PSP_UNAVAILABLE",
+                    "Servis za plaćanje je trenutno preopterećen. Pokušajte ponovo.");
         } catch (HttpClientErrorException e) {
             fail(order, "ERROR");
             throw new ApiException(HttpStatus.BAD_GATEWAY, "PSP_REJECTED",

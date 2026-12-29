@@ -9,6 +9,24 @@ export interface Me {
   clientId: string | null;
   clientName: string | null;
   mustChangePassword: boolean;
+  mfaEnabled: boolean;
+}
+
+export interface MfaSetup {
+  secret: string;
+  otpAuthUri: string;
+}
+
+export interface Account {
+  id: string;
+  username: string;
+  fullName: string;
+  role: Role;
+  clientName: string | null;
+  active: boolean;
+  mfaEnabled: boolean;
+  lockedUntil: string | null;
+  lastLoginAt: string | null;
 }
 
 export interface CheckoutMethod {

@@ -2,6 +2,7 @@
 # Generiše sve tajne za razvoj u infra/secrets/<servis>/<ime> (openssl rand).
 # Postojeće tajne se ne prepisuju; za nove vrednosti obriši fajl ili ceo direktorijum.
 set -euo pipefail
+mkdir -p "$(dirname "$0")/secrets"
 cd "$(dirname "$0")/secrets"
 umask 077
 
@@ -50,6 +51,18 @@ echo "Kripto: ključ plug-ina (unosi se u PSP portalu pri registraciji) i Ethers
 put crypto-plugin plugin_crypto_key "$(key)"
 put crypto-plugin etherscan_api_key ""
 if [[ ! -s crypto-plugin/etherscan_api_key ]]; then echo "  ! upiši Etherscan ključ u crypto-plugin/etherscan_api_key"; fi
+
+echo "PayPal: ključ plug-ina (unosi se u PSP portalu pri registraciji) i podaci sandbox aplikacije (upisuju se ručno)"
+put paypal-plugin plugin_paypal_key "$(key)"
+put paypal-plugin paypal_client_id ""
+put paypal-plugin paypal_client_secret ""
+for f in paypal_client_id paypal_client_secret; do
+  if [[ ! -s paypal-plugin/$f ]]; then echo "  ! upiši podatak iz PayPal aplikacije u paypal-plugin/$f"; fi
+done
+
+echo "Demo prodavnica: API ključ iz PSP portala (upisuje se ručno)"
+put demo-shop psp_api_key ""
+if [[ ! -s demo-shop/psp_api_key ]]; then echo "  ! upiši API ključ prodavnice u demo-shop/psp_api_key"; fi
 
 echo "HMAC: bank-plugin <-> banka (ključ partnera)"
 put   bank-backend partner_psp_key "$(key)"

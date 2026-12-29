@@ -32,6 +32,7 @@ import rs.ftn.sep.psp.repository.MerchantSubscriptionRepository;
 import rs.ftn.sep.psp.repository.PaymentMethodRepository;
 import rs.ftn.sep.psp.repository.PaymentTransactionRepository;
 import rs.ftn.sep.psp.repository.PspUserRepository;
+import rs.ftn.sep.security.crypto.SecretCipher;
 
 /**
  * Klijenti, prodavci, pretplate i pregled transakcija. Metode koje prima {@code clientId} rade samo

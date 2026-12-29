@@ -5,17 +5,23 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Audit log i istorija statusa (O17); aplikacija nad tabelom sme samo INSERT i SELECT. */
+/**
+ * Audit log i istorija statusa (O17). Tabelu u šemi audit pravi init.sql: vlasnik je postgres, a
+ * aplikacija ima samo INSERT i SELECT (PCI DSS 10.3.2).
+ */
 @Entity
+@Table(schema = "audit")
 @Immutable
 @Getter
 @Setter
@@ -48,7 +54,8 @@ public class AuditLog {
     @Column(nullable = false, length = 10)
     private String outcome;
 
-    @Column(length = 45)
+    @Column(columnDefinition = "inet")
+    @ColumnTransformer(write = "cast(? as inet)")
     private String sourceIp;
 
     /** Nikad lozinke, tajne ni kartični podaci. */

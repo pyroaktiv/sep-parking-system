@@ -1,0 +1,58 @@
+/* Prati zajedničku temu iz shared/ui-theme; akcenat prodavnice je roze. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f4f1ea;
+  color: #000;
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+}
+
+header { background: #fff; border-bottom: 4px solid #000; }
+header a, main { display: block; max-width: 1024px; margin: 0 auto; padding: 14px 16px; }
+header a { font-size: 24px; font-weight: 700; color: #000; text-decoration: none; }
+main { padding-block: 32px; }
+main.narrow { max-width: 608px; }
+
+.logo, .card, .box, .button {
+  border: 2px solid #000;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #000;
+}
+.logo { background: #ff90b3; margin-right: 6px; padding: 0 8px; }
+
+h1 { margin: 0 0 24px; font-size: 36px; line-height: 1.1; }
+h2 { margin: 0; font-size: 20px; }
+p { margin: 0; }
+.lead { margin: -12px 0 24px; }
+
+.products { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+.card { display: flex; flex-direction: column; background: #fff; overflow: hidden; }
+.picture { display: grid; place-items: center; height: 180px; border-bottom: 2px solid #000; }
+.picture svg { width: 112px; height: 112px; }
+.info { display: grid; gap: 4px; padding: 20px; }
+.price { font-size: 24px; font-weight: 700; }
+.info .button { margin-top: 12px; }
+
+.box { padding: 20px; background: #fff; }
+.box.PENDING { background: #f5c400; }
+.box.SUCCESS { background: #2e9d4a; color: #fff; }
+.box.FAILED, .box.EXPIRED, .box.ERROR { background: #e53935; color: #fff; }
+.box .price { margin: 4px 0 8px; font-size: 30px; }
+.box small { display: block; margin-top: 8px; font-size: 14px; overflow-wrap: anywhere; }
+
+.button {
+  display: inline-block;
+  padding: 10px 24px;
+  background: #ff90b3;
+  color: #000;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { transform: translate(4px, 4px); box-shadow: none; }
+.button:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.box + .button { margin-top: 24px; }

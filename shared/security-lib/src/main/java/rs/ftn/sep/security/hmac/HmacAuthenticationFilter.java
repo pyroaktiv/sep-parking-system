@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,8 +21,12 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String ROLE_API_CLIENT = "ROLE_API_CLIENT";
 
+    /** Dužina kolone actor_id u audit logu. */
+    private static final int MAX_CLIENT_ID_LENGTH = 64;
+
     private final String pathPrefix;
     private final Function<String, List<byte[]>> keysForClient;
+    private Consumer<String> rejectionListener = clientId -> { };
 
     public HmacAuthenticationFilter(String pathPrefix, Function<String, byte[]> keyForClient) {
         this(keyForClient.andThen(key -> key == null ? List.<byte[]>of() : List.of(key)), pathPrefix);
@@ -38,6 +43,15 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
      */
     public static HmacAuthenticationFilter withKeys(String pathPrefix, Function<String, List<byte[]>> keysForClient) {
         return new HmacAuthenticationFilter(keysForClient, pathPrefix);
+    }
+
+    /**
+     * Javlja svako odbijanje: neispravan potpis ili zastarelu vremensku oznaku (PCI DSS 10.2.1.4).
+     * Prosleđena oznaka klijenta je iz zahteva, dakle neproverena, očišćena i skraćena za upis u log.
+     */
+    public HmacAuthenticationFilter onRejected(Consumer<String> listener) {
+        this.rejectionListener = listener;
+        return this;
     }
 
     @Override
@@ -59,6 +73,9 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
         boolean valid = clientId != null && keysForClient.apply(clientId).stream()
                 .anyMatch(key -> Hmac.verify(key, request.getMethod(), path, timestamp, body, signature));
         if (!valid) {
+            String claimed = printable(clientId);
+            logger.warn("Odbijen potpis: " + request.getMethod() + " " + request.getRequestURI() + ", klijent " + claimed);
+            rejectionListener.accept(claimed);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
@@ -66,6 +83,14 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter {
         var auth = new UsernamePasswordAuthenticationToken(clientId, null, List.of(new SimpleGrantedAuthority(ROLE_API_CLIENT)));
         SecurityContextHolder.getContext().setAuthentication(auth);
         chain.doFilter(new CachedBodyRequest(request, body), response);
+    }
+
+    private static String printable(String clientId) {
+        if (clientId == null) {
+            return null;
+        }
+        String clean = clientId.replaceAll("[^\\x21-\\x7e]", "?");
+        return clean.length() > MAX_CLIENT_ID_LENGTH ? clean.substring(0, MAX_CLIENT_ID_LENGTH) : clean;
     }
 
     private static class CachedBodyRequest extends HttpServletRequestWrapper {
