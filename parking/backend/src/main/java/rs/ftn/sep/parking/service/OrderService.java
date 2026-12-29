@@ -3,11 +3,13 @@ package rs.ftn.sep.parking.service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import rs.ftn.sep.parking.client.PspClient;
@@ -36,6 +38,8 @@ public class OrderService {
     private final ParkingAreaService parkingAreaService;
     private final PspClient pspClient;
     private final PspProperties pspProperties;
+    private final AuditService audit;
+    private final TransactionTemplate tx;
 
     public ParkingOrder create(UUID userId, CreateOrderRequest request) {
         ParkingArea parkingArea = parkingAreaService.get(request.zoneId());
@@ -68,7 +72,7 @@ public class OrderService {
         order.setCurrency(quote.currency());
         order.setExpiresAt(Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(pspProperties.orderTtl()));
         try {
-            order = orders.saveAndFlush(order);
+            tx.executeWithoutResult(t -> saveNew(order));
         } catch (DataIntegrityViolationException e) {
             throw orderInProgress();
         }
@@ -90,10 +94,20 @@ public class OrderService {
         }
     }
 
+    private void saveNew(ParkingOrder order) {
+        orders.saveAndFlush(order);
+        audit.log("USER", order.getUser().getId().toString(), "ORDER_CREATED", "ORDER", order.getId().toString(),
+                Map.of("status", order.getStatus(), "amount", order.getAmount(), "currency", order.getCurrency()));
+    }
+
     private void fail(ParkingOrder order, String reason) {
-        order.setStatus(OrderStatus.FAILED);
-        order.setFailureReason(reason);
-        orders.save(order);
+        tx.executeWithoutResult(t -> {
+            order.setStatus(OrderStatus.FAILED);
+            order.setFailureReason(reason);
+            orders.save(order);
+            audit.orderStatusChanged("USER", order.getUser().getId().toString(), order.getId().toString(),
+                    OrderStatus.PENDING, OrderStatus.FAILED, reason);
+        });
     }
 
     private static ApiException orderInProgress() {

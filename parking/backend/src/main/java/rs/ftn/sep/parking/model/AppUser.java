@@ -44,6 +44,8 @@ public class AppUser {
     @Column(nullable = false)
     private boolean mustChangePassword;
 
+    private Instant lastLoginAt;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

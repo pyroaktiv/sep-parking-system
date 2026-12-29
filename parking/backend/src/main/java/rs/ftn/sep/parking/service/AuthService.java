@@ -1,10 +1,12 @@
 package rs.ftn.sep.parking.service;
 
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import rs.ftn.sep.parking.dto.ChangePasswordRequest;
 import rs.ftn.sep.parking.dto.RegisterRequest;
 import rs.ftn.sep.parking.exception.ApiException;
@@ -18,6 +20,7 @@ public class AuthService {
 
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService audit;
 
     public AppUser register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
@@ -45,16 +48,27 @@ public class AuthService {
         users.save(admin);
     }
 
+    @Transactional
     public AppUser login(String email, String password) {
-        return users.findByUsername(email.trim().toLowerCase())
-                .filter(user -> passwordEncoder.matches(password, user.getPasswordHash()))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS",
-                        "Pogrešna e-pošta ili lozinka."));
+        String username = email.trim().toLowerCase();
+        AppUser user = users.findByUsername(username)
+                .filter(found -> passwordEncoder.matches(password, found.getPasswordHash()))
+                .orElse(null);
+        if (user == null) {
+            audit.logFailure("USER", username.length() > 64 ? username.substring(0, 64) : username,
+                    "LOGIN_FAILED", "USER", null, null);
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Pogrešna e-pošta ili lozinka.");
+        }
+        user.setLastLoginAt(Instant.now());
+        audit.log("USER", user.getId().toString(), "LOGIN", "USER", user.getId().toString(), null);
+        return user;
     }
 
+    @Transactional
     public AppUser changePassword(UUID id, ChangePasswordRequest request) {
         AppUser user = get(id);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            audit.logFailure("USER", id.toString(), "PASSWORD_CHANGE_FAILED", "USER", id.toString(), null);
             throw ApiException.badRequest("BAD_CURRENT_PASSWORD", "Trenutna lozinka nije tačna.");
         }
         String password = request.newPassword();
@@ -64,7 +78,8 @@ public class AuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setMustChangePassword(false);
-        return users.save(user);
+        audit.log("USER", id.toString(), "PASSWORD_CHANGED", "USER", id.toString(), null);
+        return user;
     }
 
     private void requireLettersAndDigits(String password) {

@@ -1,6 +1,7 @@
 package rs.ftn.sep.parking.service;
 
 import java.time.Instant;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +19,10 @@ public class PaymentService {
 
     private final ParkingOrderRepository orders;
     private final ParkingSessionRepository sessions;
+    private final AuditService audit;
 
     @Transactional
-    public void handlePaymentStatus(PspPaymentStatus status) {
+    public void handlePaymentStatus(PspPaymentStatus status, String actorType, String actorId) {
         ParkingOrder order = orders.findById(status.merchantOrderId())
                 .orElseThrow(() -> ApiException.notFound("Nalog"));
 
@@ -28,11 +30,11 @@ public class PaymentService {
             return;
         }
         if (!status.isSuccess()) {
-            fail(order, status.failureReason() != null ? status.failureReason() : status.status());
+            fail(order, status.failureReason() != null ? status.failureReason() : status.status(), actorType, actorId);
             return;
         }
         if (status.amount() != order.getAmount() || !order.getCurrency().equals(status.currency())) {
-            fail(order, "AMOUNT_MISMATCH");
+            fail(order, "AMOUNT_MISMATCH", actorType, actorId);
             return;
         }
 
@@ -52,10 +54,16 @@ public class PaymentService {
         order.setPaymentMethod(status.paymentMethod());
         order.setGlobalTransactionId(status.globalTransactionId());
         order.setPspTransactionId(status.pspTransactionId());
+
+        audit.orderStatusChanged(actorType, actorId, order.getId().toString(), OrderStatus.PENDING, OrderStatus.PAID, null);
+        audit.log(actorType, actorId, "SESSION_CREATED", "SESSION", session.getId().toString(),
+                Map.of("orderId", order.getId(), "startsAt", session.getStartsAt().toString(),
+                        "endsAt", session.getEndsAt().toString()));
     }
 
-    private void fail(ParkingOrder order, String reason) {
+    private void fail(ParkingOrder order, String reason, String actorType, String actorId) {
         order.setStatus(OrderStatus.FAILED);
         order.setFailureReason(reason);
+        audit.orderStatusChanged(actorType, actorId, order.getId().toString(), OrderStatus.PENDING, OrderStatus.FAILED, reason);
     }
 }

@@ -3,9 +3,11 @@ package rs.ftn.sep.parking.service;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import rs.ftn.sep.parking.dto.QuoteResponse;
 import rs.ftn.sep.parking.dto.ParkingAreaRequest;
 import rs.ftn.sep.parking.exception.ApiException;
@@ -20,6 +22,7 @@ public class ParkingAreaService {
     private static final ZoneId LOCAL_TIME = ZoneId.of("Europe/Belgrade");
 
     private final ParkingAreaRepository parkingAreas;
+    private final AuditService audit;
 
     public List<ParkingArea> findAll() {
         return parkingAreas.findByActiveTrueOrderByName();
@@ -29,20 +32,23 @@ public class ParkingAreaService {
         return parkingAreas.findByIdAndActiveTrue(id).orElseThrow(() -> ApiException.notFound("Zona"));
     }
 
-    public ParkingArea create(ParkingAreaRequest request) {
+    @Transactional
+    public ParkingArea create(UUID adminId, ParkingAreaRequest request) {
         ParkingArea parkingArea = new ParkingArea();
         parkingArea.setCurrency("RSD");
-        return save(parkingArea, request);
+        return save(parkingArea, request, adminId, "ZONE_CREATED");
     }
 
-    public ParkingArea update(UUID id, ParkingAreaRequest request) {
-        return save(get(id), request);
+    @Transactional
+    public ParkingArea update(UUID adminId, UUID id, ParkingAreaRequest request) {
+        return save(get(id), request, adminId, "ZONE_UPDATED");
     }
 
-    public void deactivate(UUID id) {
+    @Transactional
+    public void deactivate(UUID adminId, UUID id) {
         ParkingArea parkingArea = get(id);
         parkingArea.setActive(false);
-        parkingAreas.save(parkingArea);
+        logChange(adminId, "ZONE_DEACTIVATED", parkingArea);
     }
 
     public boolean isBillingOpen(ParkingArea parkingArea) {
@@ -58,7 +64,7 @@ public class ParkingAreaService {
                 parkingArea.getCurrency(), isBillingOpen(parkingArea));
     }
 
-    private ParkingArea save(ParkingArea parkingArea, ParkingAreaRequest request) {
+    private ParkingArea save(ParkingArea parkingArea, ParkingAreaRequest request, UUID adminId, String action) {
         if (!request.billingStart().isBefore(request.billingEnd())) {
             throw ApiException.badRequest("INVALID_BILLING_HOURS", "Početak naplate mora biti pre kraja naplate.");
         }
@@ -83,6 +89,15 @@ public class ParkingAreaService {
         parkingArea.setMaxExtendedUnits(request.maxExtendedUnits());
         parkingArea.setBillingStart(request.billingStart());
         parkingArea.setBillingEnd(request.billingEnd());
-        return parkingAreas.save(parkingArea);
+        ParkingArea saved = parkingAreas.save(parkingArea);
+        logChange(adminId, action, saved);
+        return saved;
+    }
+
+    private void logChange(UUID adminId, String action, ParkingArea parkingArea) {
+        audit.log("USER", adminId.toString(), action, "ZONE", parkingArea.getId().toString(),
+                Map.of("code", parkingArea.getCode(),
+                        "regularUnitPrice", parkingArea.getRegularUnitPrice(),
+                        "extendedUnitPrice", parkingArea.getExtendedUnitPrice()));
     }
 }

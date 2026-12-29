@@ -2,6 +2,7 @@ package rs.ftn.sep.parking.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +20,7 @@ public class PspWebhookController {
 
     @PostMapping("/webhook")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void paymentStatus(@RequestBody PspPaymentStatus status) {
-        paymentService.handlePaymentStatus(status);
+    public void paymentStatus(@AuthenticationPrincipal String clientId, @RequestBody PspPaymentStatus status) {
+        paymentService.handlePaymentStatus(status, "API_CLIENT", clientId);
     }
 }

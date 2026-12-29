@@ -93,7 +93,7 @@ public class PaymentTransaction {
     @Column(name = "psp_timestamp")
     private Instant pspTimestamp;
 
-    /** PAYMENT_ID banke, PayPal order ID, oznaka kripto plaćanja. */
+    /** PAYMENT_ID banke, PayPal order ID, a kod kripta ID same transakcije. */
     @Column(name = "external_id", length = 100)
     private String externalId;
 

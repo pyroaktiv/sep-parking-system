@@ -46,6 +46,11 @@ put   psp-core plugin_qr_key "$(key)"
 share plugin_card_key psp-core bank-plugin plugin_card_key
 share plugin_qr_key   psp-core bank-plugin plugin_qr_key
 
+echo "Kripto: ključ plug-ina (unosi se u PSP portalu pri registraciji) i Etherscan ključ (upisuje se ručno)"
+put crypto-plugin plugin_crypto_key "$(key)"
+put crypto-plugin etherscan_api_key ""
+if [[ ! -s crypto-plugin/etherscan_api_key ]]; then echo "  ! upiši Etherscan ključ u crypto-plugin/etherscan_api_key"; fi
+
 echo "HMAC: bank-plugin <-> banka (ključ partnera)"
 put   bank-backend partner_psp_key "$(key)"
 share partner_psp_key bank-backend bank-plugin bank_partner_key

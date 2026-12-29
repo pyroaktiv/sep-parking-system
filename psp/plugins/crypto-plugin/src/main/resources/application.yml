@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: crypto-plugin
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  config:
+    import: optional:configtree:${SECRETS_DIR:/run/secrets}/
+  ssl:
+    bundle:
+      pem:
+        server:
+          keystore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/tls_cert
+            private-key: file:${SECRETS_DIR:/run/secrets}/tls_key
+          options:
+            enabled-protocols: TLSv1.3,TLSv1.2
+        client:
+          truststore:
+            certificate: file:${SECRETS_DIR:/run/secrets}/ca_cert
+
+server:
+  port: 8452
+  ssl:
+    bundle: server
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+plugin:
+  public-url: ${CRYPTO_PLUGIN_PUBLIC_URL:https://psp.local:8452}
+  return-url: ${PSP_PUBLIC_URL:https://psp.local:5174}/checkout/povratak
+  psp-core-url: ${PSP_CORE_URL:https://psp-core:8442}
+  key: ${plugin_crypto_key}
+  etherscan-url: ${ETHERSCAN_URL:https://api.etherscan.io/v2/api}
+  etherscan-api-key: ${etherscan_api_key}
+  chain-id: 11155111
+  eth-rate-url: https://api.coinbase.com/v2/prices/ETH-{currency}/spot

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,19 +41,21 @@ public class ParkingAreaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ParkingAreaResponse create(@Valid @RequestBody ParkingAreaRequest request) {
-        return toResponse(parkingAreaService.create(request));
+    public ParkingAreaResponse create(@AuthenticationPrincipal UUID adminId,
+                                      @Valid @RequestBody ParkingAreaRequest request) {
+        return toResponse(parkingAreaService.create(adminId, request));
     }
 
     @PutMapping("/{id}")
-    public ParkingAreaResponse update(@PathVariable UUID id, @Valid @RequestBody ParkingAreaRequest request) {
-        return toResponse(parkingAreaService.update(id, request));
+    public ParkingAreaResponse update(@AuthenticationPrincipal UUID adminId, @PathVariable UUID id,
+                                      @Valid @RequestBody ParkingAreaRequest request) {
+        return toResponse(parkingAreaService.update(adminId, id, request));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        parkingAreaService.deactivate(id);
+    public void delete(@AuthenticationPrincipal UUID adminId, @PathVariable UUID id) {
+        parkingAreaService.deactivate(adminId, id);
     }
 
     private ParkingAreaResponse toResponse(ParkingArea parkingArea) {

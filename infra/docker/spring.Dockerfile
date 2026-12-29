@@ -8,6 +8,7 @@ COPY shared shared
 COPY parking/backend/pom.xml parking/backend/pom.xml
 COPY psp/core/pom.xml psp/core/pom.xml
 COPY psp/plugins/bank-plugin/pom.xml psp/plugins/bank-plugin/pom.xml
+COPY psp/plugins/crypto-plugin/pom.xml psp/plugins/crypto-plugin/pom.xml
 COPY bank/backend/pom.xml bank/backend/pom.xml
 COPY ${MODULE}/src ${MODULE}/src
 RUN --mount=type=cache,target=/root/.m2 mvn -q -B -pl ${MODULE} -am package -DskipTests \

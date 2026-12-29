@@ -49,6 +49,7 @@ public class SecurityConfig {
             .addFilterBefore(merchantSignature, AuthorizationFilter.class)
             .addFilterBefore(pluginSignature, AuthorizationFilter.class)
             .csrf(csrf -> csrf.spa().ignoringRequestMatchers("/api/v1/**", "/internal/**", "/api/checkout/**"))
+            .requestCache(cache -> cache.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .logout(logout -> logout
                 .logoutUrl("/api/auth/logout")
