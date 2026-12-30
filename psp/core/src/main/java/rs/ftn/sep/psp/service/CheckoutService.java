@@ -89,7 +89,7 @@ public class CheckoutService {
     public RedirectResponse cancel(UUID id) {
         PaymentTransaction t = tx.execute(s -> {
             PaymentTransaction found = load(id);
-            if (!payments.expireIfDue(found) && found.getStatus() == TransactionStatus.CREATED) {
+            if (!payments.expireIfDue(found) && PaymentService.hasNoPaymentAddress(found)) {
                 payments.finish(found, TransactionStatus.FAILED, "CANCELLED", "CUSTOMER", null);
             }
             return found;
@@ -157,6 +157,7 @@ public class CheckoutService {
         t.setStan(stanGenerator.next());
         t.setPspTimestamp(Instant.now().truncatedTo(ChronoUnit.SECONDS));
         t.setStatus(TransactionStatus.PENDING);
+        t.setNextCheckAt(ReconciliationService.firstCheck(t.getExpiresAt()));
         audit.statusChanged("CUSTOMER", null, t.getId().toString(), TransactionStatus.CREATED.name(),
                 TransactionStatus.PENDING.name(), code);
         return t;

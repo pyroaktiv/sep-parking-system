@@ -3,7 +3,6 @@ package rs.ftn.sep.bankplugin.service;
 import java.math.BigInteger;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,6 +14,7 @@ import rs.ftn.sep.bankplugin.exception.PluginException;
 import rs.ftn.sep.plugin.api.PluginResult;
 import rs.ftn.sep.plugin.api.PluginResultStatus;
 import rs.ftn.sep.plugin.api.PluginTransaction;
+import rs.ftn.sep.plugin.api.RefundResponse;
 import rs.ftn.sep.plugin.api.StartPaymentResponse;
 
 @Service
@@ -40,7 +40,7 @@ public class BankPaymentService {
         return new StartPaymentResponse(created.paymentUrl(), created.paymentId(), created.expiresAt(), null, null, null);
     }
 
-    public List<PluginResult> status(PluginTransaction tx) {
+    public PluginResult status(PluginTransaction tx) {
         Optional<BankStatus> found = tx.externalId() != null
                 ? bank.statusById(tx.externalId())
                 : bank.statusByStan(merchantId(tx), tx.stan(), tx.pspTimestamp());
@@ -49,9 +49,16 @@ public class BankPaymentService {
             boolean cannotArriveAnymore = tx.expiresAt() != null
                     && Instant.now().isAfter(tx.expiresAt().plus(SIGNATURE_WINDOW));
             PluginResultStatus status = cannotArriveAnymore ? PluginResultStatus.EXPIRED : PluginResultStatus.PENDING;
-            return List.of(new PluginResult(tx.externalId(), status, null, null, null, null, null, null, null));
+            return new PluginResult(tx.externalId(), status, null, null, null, null, null, null, null);
         }
-        return List.of(toResult(found.get()));
+        return toResult(found.get());
+    }
+
+    public RefundResponse refund(PluginTransaction tx) {
+        return Optional.ofNullable(tx.externalId())
+                .flatMap(bank::refund)
+                .map(refund -> new RefundResponse(RefundResponse.Status.COMPLETED, refund.refundId()))
+                .orElseGet(() -> new RefundResponse(RefundResponse.Status.FAILED, null));
     }
 
     public Optional<PluginResult> fromCallback(BankStatus status) {

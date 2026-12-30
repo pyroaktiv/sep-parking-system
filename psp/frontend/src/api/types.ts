@@ -124,6 +124,25 @@ export interface PaymentMethod {
   active: boolean;
 }
 
+export interface AuditEntry {
+  id: number;
+  occurredAt: string;
+  actorType: string;
+  actorId: string | null;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  outcome: "SUCCESS" | "FAILURE";
+  sourceIp: string | null;
+  details: Record<string, unknown> | null;
+}
+
+export interface AuditPage {
+  entries: AuditEntry[];
+  page: number;
+  hasNext: boolean;
+}
+
 export interface Transaction {
   id: string;
   merchantCode: string;

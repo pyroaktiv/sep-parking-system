@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import rs.ftn.sep.psp.dto.InitPaymentRequest;
 import rs.ftn.sep.psp.dto.InitPaymentResponse;
@@ -44,6 +45,12 @@ public class MerchantApiController {
     @GetMapping("/{merchantOrderId}")
     public PaymentStatusMessage status(Principal merchant, @PathVariable String merchantOrderId) {
         return PaymentStatusMessage.from(payments.findForMerchant(merchant.getName(), merchantOrderId));
+    }
+
+    @PostMapping("/{merchantOrderId}/refund")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void refund(Principal merchant, @PathVariable String merchantOrderId) {
+        payments.requestRefund(merchant.getName(), merchantOrderId);
     }
 
     /** Provera statusa po GLOBAL_TRANSACTION_ID (stavka 6b). */

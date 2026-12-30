@@ -72,6 +72,7 @@ export function CheckoutPage() {
           <Button disabled={busy !== null} onClick={() => choose({ code: view.selectedMethod!, name: "", hasLogo: false })}>
             Pokušaj ponovo
           </Button>
+          <Button variant="neutral" disabled={busy !== null} onClick={cancel}>Odustani</Button>
         </CardContent>
       </Card>
     );

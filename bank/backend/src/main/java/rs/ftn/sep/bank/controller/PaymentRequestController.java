@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import rs.ftn.sep.bank.dto.CreatePaymentRequest;
 import rs.ftn.sep.bank.dto.PaymentRequestCreated;
 import rs.ftn.sep.bank.dto.PaymentStatusResponse;
+import rs.ftn.sep.bank.dto.RefundResult;
 import rs.ftn.sep.bank.service.PaymentRequestService;
+import rs.ftn.sep.bank.service.RefundService;
 
 @RestController
 @RequestMapping("/api/v1/payment-requests")
@@ -23,6 +25,7 @@ import rs.ftn.sep.bank.service.PaymentRequestService;
 public class PaymentRequestController {
 
     private final PaymentRequestService paymentRequestService;
+    private final RefundService refundService;
 
     @PostMapping
     public PaymentRequestCreated create(Principal partner, @Valid @RequestBody CreatePaymentRequest request) {
@@ -32,6 +35,11 @@ public class PaymentRequestController {
     @GetMapping("/{paymentId}")
     public PaymentStatusResponse status(Principal partner, @PathVariable UUID paymentId) {
         return paymentRequestService.statusById(partner.getName(), paymentId);
+    }
+
+    @PostMapping("/{paymentId}/refund")
+    public RefundResult refund(Principal partner, @PathVariable UUID paymentId) {
+        return refundService.refund(partner.getName(), paymentId);
     }
 
     @GetMapping

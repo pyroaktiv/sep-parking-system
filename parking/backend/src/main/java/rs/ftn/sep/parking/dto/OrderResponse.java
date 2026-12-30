@@ -22,6 +22,7 @@ public record OrderResponse(
         Instant expiresAt,
         String paymentMethod,
         String globalTransactionId,
+        boolean refunded,
         Instant createdAt,
         Instant paidAt,
         Instant sessionStartsAt,
@@ -35,6 +36,7 @@ public record OrderResponse(
                 o.getPlate(),
                 o.getUnits(), o.getUnits() * o.getUnitMinutes(), o.getAmount(), o.getCurrency(),
                 canContinue ? o.getCheckoutUrl() : null, o.getExpiresAt(), o.getPaymentMethod(), o.getGlobalTransactionId(),
+                o.getRefundStatus() != null,
                 o.getCreatedAt(), o.getPaidAt(),
                 s == null ? null : s.getStartsAt(), s == null ? null : s.getEndsAt());
     }

@@ -34,6 +34,7 @@ export function failureText(reason: string | null): string {
     case "ERROR": return "Greška u obradi plaćanja.";
     case "PSP_UNAVAILABLE": return "Servis za plaćanje nije bio dostupan.";
     case "AMOUNT_MISMATCH": return "Naplaćeni iznos ne odgovara nalogu.";
+    case "CONFIRMED_TOO_LATE": return "Potvrda plaćanja stigla je tek pošto je plaćeno vreme prošlo.";
     default: return reason ?? "Plaćanje nije uspelo.";
   }
 }

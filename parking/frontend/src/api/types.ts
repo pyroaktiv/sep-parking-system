@@ -58,6 +58,7 @@ export interface Order {
   expiresAt: string;
   paymentMethod: string | null;
   globalTransactionId: string | null;
+  refunded: boolean;
   createdAt: string;
   paidAt: string | null;
   sessionStartsAt: string | null;
