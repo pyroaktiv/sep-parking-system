@@ -49,12 +49,15 @@ public class MobileSecurityConfig {
 
     @Bean
     @Order(1)
-    public SecurityFilterChain mobileFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain mobileFilterChain(HttpSecurity http, AuditAccessDeniedHandler accessDeniedHandler)
+            throws Exception {
         http
             .securityMatcher("/api/mobile/**")
             .csrf(csrf -> csrf.disable())
             .securityContext(c -> c.securityContextRepository(securityContextRepository()))
-            .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                .accessDeniedHandler(accessDeniedHandler))
             .logout(logout -> logout
                 .logoutUrl("/api/mobile/logout")
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()))

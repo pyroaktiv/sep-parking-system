@@ -78,6 +78,10 @@ public class OrderService {
         }
 
         String description = parkingArea.getName() + " · " + plate + " · " + quote.minutes() + " min";
+        return startPayment(order, description);
+    }
+
+    ParkingOrder startPayment(ParkingOrder order, String description) {
         try {
             PspInitResponse response = pspClient.initPayment(order, description);
             order.setPspTransactionId(response.pspTransactionId());
@@ -98,10 +102,10 @@ public class OrderService {
         }
     }
 
-    private void saveNew(ParkingOrder order) {
+    void saveNew(ParkingOrder order) {
         orders.saveAndFlush(order);
         audit.log("USER", order.getUser().getId().toString(), "ORDER_CREATED", "ORDER", order.getId().toString(),
-                Map.of("status", order.getStatus(), "amount", order.getAmount(), "currency", order.getCurrency()));
+                Map.of("type", order.getType(), "status", order.getStatus(), "amount", order.getAmount(), "currency", order.getCurrency()));
     }
 
     private void fail(ParkingOrder order, String reason) {
@@ -114,7 +118,7 @@ public class OrderService {
         });
     }
 
-    private static ApiException orderInProgress() {
+    static ApiException orderInProgress() {
         return ApiException.conflict("ORDER_IN_PROGRESS", "Za ovo vozilo i zonu plaćanje je već u toku.");
     }
 

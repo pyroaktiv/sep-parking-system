@@ -24,13 +24,14 @@ export function PaymentResultPage() {
   if (order.error || !order.data) return <p>Nalog nije pronađen.</p>;
 
   const o = order.data;
+  const extension = o.type === "EXTENSION";
   return (
     <div className="mx-auto max-w-xl">
       {o.status === "PENDING" && (
         <>
           <PageTitle>Čekamo potvrdu plaćanja…</PageTitle>
           <Box color="bg-warning">
-            <p>Čim servis za plaćanje potvrdi uplatu, sesija će biti aktivirana.</p>
+            <p>Čim servis za plaćanje potvrdi uplatu, sesija će biti {extension ? "produžena" : "aktivirana"}.</p>
             {ishod === "greska" && <p className="mt-2 text-sm">Povratak sa plaćanja nije uspeo, ali to ne znači da plaćanje nije prošlo.</p>}
             {o.checkoutUrl && (
               <a href={o.checkoutUrl} className={`${buttonVariants({ variant: "neutral" })} mt-4`}>Nastavi plaćanje</a>
@@ -41,7 +42,7 @@ export function PaymentResultPage() {
 
       {o.status === "PAID" && (
         <>
-          <PageTitle>Parking je aktivan</PageTitle>
+          <PageTitle>{extension ? "Parking je produžen" : "Parking je aktivan"}</PageTitle>
           <Box color="bg-success text-white">
             <div className="mb-3 flex items-center gap-2"><ZoneTag name={o.zoneName} color={o.zoneColor} /><span className="font-heading">{o.plate}</span></div>
             <p className="text-3xl font-heading">do {o.sessionEndsAt && formatTime(o.sessionEndsAt)}</p>
@@ -59,11 +60,12 @@ export function PaymentResultPage() {
           <PageTitle>Plaćanje nije uspelo</PageTitle>
           <Box color="bg-danger text-white">
             <p className="font-heading">{failureText(o.failureReason)}</p>
+            {extension && <p className="mt-2">Ranije plaćeno vreme parkiranja nije promenjeno.</p>}
             {o.refunded && <p className="mt-2">Novac se vraća istim načinom plaćanja.</p>}
           </Box>
-          <Link to={`/parkiranje/novo?zona=${o.zoneId}&tablica=${o.plate}&jedinica=${o.units}`}
+          <Link to={extension ? "/" : `/parkiranje/novo?zona=${o.zoneId}&tablica=${o.plate}&jedinica=${o.units}`}
                 className={`${buttonVariants()} mt-6`}>
-            Pokušaj ponovo
+            {extension ? "Na početnu" : "Pokušaj ponovo"}
           </Link>
         </>
       )}

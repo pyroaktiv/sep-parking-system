@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { buttonVariants } from "@/components/ui/button";
 import { api } from "@/api/client";
 import type { Order, Session } from "@/api/types";
+import { ExtendButton } from "@/components/ExtendButton";
 import { PageTitle, ZoneTag } from "@/components/Layout";
 import { countdown, formatTime, money } from "@/lib/format";
 
@@ -55,6 +56,7 @@ export function HomePage() {
               <p className="mt-4 text-sm uppercase">ističe za</p>
               <p className={`font-mono text-5xl font-bold ${left < 5 * 60_000 ? "text-danger" : ""}`}>{countdown(left)}</p>
               <p className="mt-2 text-sm">do {formatTime(s.endsAt)}</p>
+              {s.extension && left > 0 && <ExtendButton sessionId={s.id} offer={s.extension} />}
             </div>
           );
         })}
@@ -67,7 +69,7 @@ function PendingCard({ order }: { order: Order }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-base border-2 border-border bg-warning p-4 shadow-shadow">
       <div>
-        <p className="font-heading text-lg">Plaćanje u toku</p>
+        <p className="font-heading text-lg">{order.type === "EXTENSION" ? "Plaćanje produženja u toku" : "Plaćanje u toku"}</p>
         <p className="text-sm">{order.zoneName} · {order.plate} · {money(order.amount, order.currency)}</p>
         {order.checkoutUrl && <p className="text-sm">Rok za plaćanje: {formatTime(order.expiresAt)}</p>}
       </div>

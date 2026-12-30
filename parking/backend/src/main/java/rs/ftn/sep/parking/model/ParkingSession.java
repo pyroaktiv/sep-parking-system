@@ -45,6 +45,8 @@ public class ParkingSession {
     @Column(nullable = false, columnDefinition = "smallint")
     private int extendedUnitsUsed;
 
+    private Instant notifiedAt;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

@@ -36,8 +36,5 @@ public class BankUser {
     private Role role = Role.CUSTOMER;
 
     @Column(nullable = false)
-    private boolean mustChangePassword;
-
-    @Column(nullable = false)
     private boolean active = true;
 }

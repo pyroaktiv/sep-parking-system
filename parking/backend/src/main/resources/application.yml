@@ -15,6 +15,13 @@ spring:
   sql:
     init:
       mode: always
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   ssl:
     bundle:
       pem:
@@ -44,3 +51,8 @@ psp:
   merchant-id: ${PSP_MERCHANT_ID:PARKING-NS-01}
   hmac-key: ${psp_hmac_key}
   order-ttl: 15m
+
+parking:
+  public-url: ${PARKING_PUBLIC_URL:https://parking.local:5173}
+  mail-from: obavestenja@parking.local
+  notify-before: 5m

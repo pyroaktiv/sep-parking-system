@@ -5,16 +5,19 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 @Entity
+@Table(schema = "audit")
 @Immutable
 @Getter
 @Setter
@@ -46,7 +49,8 @@ public class AuditLog {
     @Column(nullable = false, length = 10)
     private String outcome;
 
-    @Column(length = 45)
+    @Column(columnDefinition = "inet")
+    @ColumnTransformer(write = "cast(? as inet)")
     private String sourceIp;
 
     @JdbcTypeCode(SqlTypes.JSON)

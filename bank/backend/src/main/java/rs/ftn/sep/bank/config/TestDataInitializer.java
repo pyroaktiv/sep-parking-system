@@ -10,6 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +51,7 @@ public class TestDataInitializer implements ApplicationRunner {
     private final CardRepository cards;
     private final PanHasher panHasher;
     private final CvvService cvvService;
+    private final Environment environment;
 
     @Override
     @Transactional
@@ -60,7 +63,9 @@ public class TestDataInitializer implements ApplicationRunner {
             card(EUR_TEST_PAN, "ANA ANIC", YearMonth.now().plusYears(3),
                     account("265000000000000589", user("ana", "Ana Anić"), 100_000, "EUR"));
         }
-        writeTestCardsFile();
+        if (environment.acceptsProfiles(Profiles.of("dev"))) {
+            writeTestCardsFile();
+        }
     }
 
     private void seed() {
