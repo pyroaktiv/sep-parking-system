@@ -38,6 +38,7 @@ export function HistoryPage() {
                   {o.sessionStartsAt && o.sessionEndsAt
                     ? `${formatDateTime(o.sessionStartsAt)} – ${formatDateTime(o.sessionEndsAt).slice(-5)}`
                     : formatDateTime(o.createdAt)}
+                  {o.type === "EXTENSION" && <div className="mt-1 text-xs font-heading">produženje {o.minutes} min</div>}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{money(o.amount, o.currency)}</TableCell>
                 <TableCell>{o.paymentMethod ?? "–"}</TableCell>

@@ -9,9 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.ftn.sep.parking.dto.PspPaymentStatus;
 import rs.ftn.sep.parking.exception.ApiException;
 import rs.ftn.sep.parking.model.OrderStatus;
+import rs.ftn.sep.parking.model.OrderType;
 import rs.ftn.sep.parking.model.ParkingOrder;
 import rs.ftn.sep.parking.model.ParkingSession;
 import rs.ftn.sep.parking.model.RefundStatus;
+import rs.ftn.sep.parking.model.UnitKind;
 import rs.ftn.sep.parking.repository.ParkingOrderRepository;
 import rs.ftn.sep.parking.repository.ParkingSessionRepository;
 
@@ -47,6 +49,11 @@ public class PaymentService {
             return;
         }
 
+        if (order.getType() == OrderType.EXTENSION) {
+            extendSession(order, status, actorType, actorId);
+            return;
+        }
+
         Instant paidAt = paidAt(status);
         Instant endsAt = paidAt.plusSeconds(order.getUnits() * order.getUnitMinutes() * 60L);
         if (!endsAt.isAfter(Instant.now())) {
@@ -70,6 +77,30 @@ public class PaymentService {
         audit.log(actorType, actorId, "SESSION_CREATED", "SESSION", session.getId().toString(),
                 Map.of("orderId", order.getId(), "startsAt", session.getStartsAt().toString(),
                         "endsAt", session.getEndsAt().toString()));
+    }
+
+    private void extendSession(ParkingOrder order, PspPaymentStatus status, String actorType, String actorId) {
+        ParkingSession session = order.getSession();
+        Instant oldEndsAt = session.getEndsAt();
+        Instant newEndsAt = oldEndsAt.plusSeconds(order.getUnits() * order.getUnitMinutes() * 60L);
+        if (!newEndsAt.isAfter(Instant.now())) {
+            failPaid(order, status, "CONFIRMED_TOO_LATE", actorType, actorId);
+            return;
+        }
+        session.setEndsAt(newEndsAt);
+        session.setNotifiedAt(null);
+        if (order.getUnitKind() == UnitKind.REGULAR) {
+            session.setRegularUnitsUsed(session.getRegularUnitsUsed() + order.getUnits());
+        } else {
+            session.setExtendedUnitsUsed(session.getExtendedUnitsUsed() + order.getUnits());
+        }
+
+        order.setStatus(OrderStatus.PAID);
+        recordPayment(order, status);
+
+        audit.orderStatusChanged(actorType, actorId, order.getId().toString(), OrderStatus.PENDING, OrderStatus.PAID, null);
+        audit.log(actorType, actorId, "SESSION_EXTENDED", "SESSION", session.getId().toString(),
+                Map.of("orderId", order.getId(), "oldEndsAt", oldEndsAt.toString(), "newEndsAt", newEndsAt.toString()));
     }
 
     @Transactional

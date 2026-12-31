@@ -27,6 +27,7 @@ spring:
 
 server:
   port: 8443
+  forward-headers-strategy: native
   ssl:
     bundle: server
   error:

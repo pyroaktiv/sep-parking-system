@@ -81,6 +81,20 @@ Drugi klijent PSP-a, na `https://shop.local:5176`. Registruje se dok PSP radi:
    `docker compose up -d --force-recreate demo-shop`.
 3. Uključiti pretplate; za karticu je `MERCHANT_ID` kod banke `BANK-MERCH-0001`.
 
+## Test 1: 2000 kupaca istovremeno
+
+Svi kupci se prvo prijave, a zatim u istom trenutku kupuju i plaćaju istom karticom. Komande su za Git Bash, iz korena
+repozitorijuma; prvi broj su kupci, a drugi stanje na računu u dinarima:
+
+```bash
+load-tests/test1.sh 2000 100000
+load-tests/test1.sh 2000 200000
+```
+
+U prvom se očekuje 1250 uspešnih i 750 odbijenih plaćanja i stanje 0, a u drugom svih 2000 uspešnih. Zbir se ispisuje u
+terminalu, a grafici su u `load-tests/izvestaj.html`. Scenario kupca je u `load-tests/buyer.py` i mogu da ga koriste i
+ostali testovi.
+
 ## Test 2: jedan klijent preopterećuje PSP
 
 Demo prodavnica mora da ima uključenu karticu. Kupci i napadač se pokreću odvojeno, svaki u svom
@@ -110,6 +124,10 @@ Posle izmene backenda:
 ```bash
 docker compose up -d --build parking-backend
 ```
+
+## Obaveštenja o isteku parkinga
+
+Mejlovi stižu u Mailpit, na `http://localhost:8025`, 5 minuta pre isteka sesije.
 
 ## Mobilna aplikacija banke
 

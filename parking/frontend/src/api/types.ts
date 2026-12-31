@@ -44,6 +44,7 @@ export type OrderStatus = "PENDING" | "PAID" | "FAILED";
 
 export interface Order {
   id: string;
+  type: "INITIAL" | "EXTENSION";
   status: OrderStatus;
   failureReason: string | null;
   zoneId: string;
@@ -65,6 +66,13 @@ export interface Order {
   sessionEndsAt: string | null;
 }
 
+export interface ExtensionOffer {
+  unitKind: "REGULAR" | "EXTENDED";
+  minutes: number;
+  amount: number;
+  currency: string;
+}
+
 export interface Session {
   id: string;
   zoneName: string;
@@ -72,4 +80,5 @@ export interface Session {
   plate: string;
   startsAt: string;
   endsAt: string;
+  extension: ExtensionOffer | null;
 }

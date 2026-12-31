@@ -59,6 +59,8 @@ services:
       <<: *spring-env
       PSP_BASE_URL: ${PSP_BASE_URL}
       PSP_MERCHANT_ID: ${PSP_MERCHANT_ID}
+      PARKING_PUBLIC_URL: ${PARKING_PUBLIC_URL}
+      MAIL_HOST: mailpit
     depends_on: { parking-db: { condition: service_healthy } }
     ports: ["8441:8441"]          # webhook PSP-a
     secrets:
@@ -69,6 +71,12 @@ services:
       - { source: parking_backend_tls_key, target: tls_key }
       - { source: parking_backend_ca_cert, target: ca_cert }
     networks: [parking-internal, parking-net]
+
+  mailpit:
+    image: axllent/mailpit:v1.29
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [parking-net]
 
   parking-frontend:
     build: { context: .., dockerfile: infra/docker/frontend.Dockerfile, args: { APP: parking/frontend } }
@@ -222,11 +230,13 @@ services:
   bank-backend:
     <<: *spring
     build: { context: .., dockerfile: infra/docker/spring.Dockerfile, args: { MODULE: bank/backend } }
+    environment:
+      <<: *spring-env
+      SPRING_PROFILES_ACTIVE: ${BANK_PROFILE:-dev}
     depends_on: { bank-db: { condition: service_healthy } }
     ports: ["8443:8443"]          # API za partnera (PSP) i mobilnu aplikaciju
     secrets:
       - { source: bank_backend_db_app_password, target: db_app_password }
-      - { source: bank_backend_admin_initial_password, target: admin_initial_password }
       - { source: bank_backend_partner_psp_key, target: partner_psp_key }
       - { source: bank_backend_pan_key_part_1, target: pan_key_part_1 }
       - { source: bank_backend_pan_key_part_2, target: pan_key_part_2 }
@@ -338,7 +348,6 @@ secrets:
   bank_db_admin_password:                 { file: ./secrets/bank-db/db_admin_password }
   bank_db_app_password:                   { file: ./secrets/bank-db/db_app_password }
   bank_backend_db_app_password:           { file: ./secrets/bank-backend/db_app_password }
-  bank_backend_admin_initial_password:    { file: ./secrets/bank-backend/admin_initial_password }
   bank_backend_partner_psp_key:           { file: ./secrets/bank-backend/partner_psp_key }
   bank_backend_pan_key_part_1:            { file: ./secrets/bank-backend/pan_key_part_1 }
   bank_backend_pan_key_part_2:            { file: ./secrets/bank-backend/pan_key_part_2 }

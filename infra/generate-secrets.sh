@@ -30,7 +30,7 @@ share db_app_password psp-db     psp-core        db_app_password
 share db_app_password bank-db    bank-backend    db_app_password
 
 echo "Početne lozinke administratora (menjaju se pri prvoj prijavi)"
-for svc in parking-backend psp-core bank-backend; do
+for svc in parking-backend psp-core; do
   put "$svc" admin_initial_password "$(password)"
 done
 

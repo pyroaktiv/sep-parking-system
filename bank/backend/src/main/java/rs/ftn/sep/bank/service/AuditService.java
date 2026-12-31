@@ -3,6 +3,8 @@ package rs.ftn.sep.bank.service;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import rs.ftn.sep.bank.model.AuditLog;
 import rs.ftn.sep.bank.repository.AuditLogRepository;
 
@@ -21,8 +23,15 @@ public class AuditService {
         entry.setEntityType(entityType);
         entry.setEntityId(entityId);
         entry.setOutcome(outcome);
+        entry.setSourceIp(sourceIp());
         entry.setDetails(details);
         auditLogs.save(entry);
+    }
+
+    private static String sourceIp() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? attributes.getRequest().getRemoteAddr()
+                : null;
     }
 
     public void statusChanged(String actorType, String actorId, String paymentId, String from, String to, String reason) {
