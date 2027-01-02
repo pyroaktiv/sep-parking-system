@@ -14,6 +14,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import rs.ftn.sep.parking.service.AuditService;
 import rs.ftn.sep.security.hmac.HmacAuthenticationFilter;
 
 @Configuration
@@ -21,6 +22,7 @@ import rs.ftn.sep.security.hmac.HmacAuthenticationFilter;
 public class SecurityConfig {
 
     private final PspProperties psp;
+    private final AuditService audit;
     private final AuditAccessDeniedHandler accessDeniedHandler;
 
     @Bean
@@ -37,7 +39,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         byte[] pspKey = psp.hmacKeyBytes();
         var pspSignatureFilter = new HmacAuthenticationFilter("/api/psp/",
-                clientId -> clientId.equals(psp.merchantId()) ? pspKey : null);
+                clientId -> clientId.equals(psp.merchantId()) ? pspKey : null)
+                .onRejected(clientId -> audit.logFailure("API_CLIENT", clientId, "SIGNATURE_INVALID", null, null, null));
 
         http
             .addFilterBefore(pspSignatureFilter, AuthorizationFilter.class)
