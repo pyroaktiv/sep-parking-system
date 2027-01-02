@@ -118,6 +118,7 @@ services:
       PSP_MERCHANT_ID: ${PSP_MERCHANT_ID}
       PARKING_PUBLIC_URL: ${PARKING_PUBLIC_URL}
       BANK_PLUGIN_URL: https://psp-gateway:8451
+    deploy: { replicas: 2 }
     depends_on: { psp-db: { condition: service_healthy } }
     secrets:
       - { source: psp_core_db_app_password, target: db_app_password }
