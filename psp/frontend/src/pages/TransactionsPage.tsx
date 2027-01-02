@@ -9,7 +9,10 @@ import { formatDateTime, money, statusColor, statusLabel } from "@/lib/format";
 
 const webhookLabel = { PENDING: "čeka slanje", DELIVERED: "isporučen", FAILED: "nije isporučen" } as const;
 
-/** Pregled transakcija sa statusom isporuke obaveštenja: administrator vidi sve, klijent samo svoje. */
+const refundLabel = { REQUESTED: "u toku", COMPLETED: "vraćeno", FAILED: "nije uspeo" } as const;
+const refundColor = { REQUESTED: "bg-warning", COMPLETED: "bg-success text-white", FAILED: "bg-danger text-white" } as const;
+
+/** Pregled transakcija sa statusom povraćaja i isporuke obaveštenja: administrator vidi sve, klijent samo svoje. */
 export function TransactionsPage({ scope }: { scope: "admin" | "client" }) {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["transactions", scope],
@@ -34,12 +37,13 @@ export function TransactionsPage({ scope }: { scope: "admin" | "client" }) {
             <TableHead>Način</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>STAN / GLOBAL_TRANSACTION_ID</TableHead>
+            <TableHead>Povraćaj</TableHead>
             <TableHead>Webhook</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {data?.map((t) => (
-            <TableRow key={t.id}>
+            <TableRow key={t.id} className={t.refundStatus === "FAILED" ? "bg-danger/20" : undefined}>
               <TableCell className="whitespace-nowrap">{formatDateTime(t.createdAt)}</TableCell>
               <TableCell>{t.merchantName}<div className="font-mono text-xs">{t.merchantCode}</div></TableCell>
               <TableCell className="font-mono text-xs">{t.merchantOrderId}</TableCell>
@@ -51,6 +55,11 @@ export function TransactionsPage({ scope }: { scope: "admin" | "client" }) {
               </TableCell>
               <TableCell className="font-mono text-xs">
                 {t.stan ?? "–"}<div>{t.globalTransactionId ?? ""}</div>
+              </TableCell>
+              <TableCell className="text-xs">
+                {t.refundStatus ? <Badge className={refundColor[t.refundStatus]}>{refundLabel[t.refundStatus]}</Badge> : "–"}
+                {t.refundStatus === "FAILED" && scope === "admin" && <div className="mt-1 font-heading">vratiti ručno</div>}
+                {t.externalRefundId && <div className="mt-1 font-mono">{t.externalRefundId}</div>}
               </TableCell>
               <TableCell className="text-xs">
                 {t.webhookStatus ? webhookLabel[t.webhookStatus] : "–"}

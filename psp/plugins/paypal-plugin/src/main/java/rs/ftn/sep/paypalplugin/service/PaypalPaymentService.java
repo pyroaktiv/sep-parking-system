@@ -17,11 +17,11 @@ import rs.ftn.sep.paypalplugin.client.PaypalClient;
 import rs.ftn.sep.paypalplugin.config.PluginProperties;
 import rs.ftn.sep.paypalplugin.dto.PaypalOrder;
 import rs.ftn.sep.paypalplugin.dto.PaypalOrder.Capture;
-import rs.ftn.sep.paypalplugin.dto.RefundResponse;
 import rs.ftn.sep.paypalplugin.exception.PluginException;
 import rs.ftn.sep.plugin.api.PluginResult;
 import rs.ftn.sep.plugin.api.PluginResultStatus;
 import rs.ftn.sep.plugin.api.PluginTransaction;
+import rs.ftn.sep.plugin.api.RefundResponse;
 import rs.ftn.sep.plugin.api.StartPaymentResponse;
 
 /**
