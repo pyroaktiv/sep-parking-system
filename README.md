@@ -108,6 +108,9 @@ docker @locust -p 8089:8089 locustio/locust -f /mnt/locust/test2.py Buyer -u 5 -
 docker @locust -p 8090:8089 locustio/locust -f /mnt/locust/test2.py Flooder -u 3000 -r 1000 --processes 4 --autostart
 ```
 
+Sa drugog računara umesto `host-gateway` upisati IP adresu računara na kome radi sistem. Drugom računaru su potrebni
+`load-tests` i iz `infra/secrets` samo `psp-core/ca_cert` i `parking-backend/psp_hmac_key`.
+
 Grafici su na `http://localhost:8089` (kupci) i `http://localhost:8090` (napadač).
 Test kartice banka upisuje u `/tmp/test-kartice.txt` u svom kontejneru. Napad ostavlja hiljade nedovršenih
 transakcija, pa posle testa baze treba obrisati (`docker compose down -v`).

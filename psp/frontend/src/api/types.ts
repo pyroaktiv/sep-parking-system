@@ -163,4 +163,6 @@ export interface Transaction {
   webhookStatus: "PENDING" | "DELIVERED" | "FAILED" | null;
   webhookAttempts: number;
   webhookLastError: string | null;
+  refundStatus: "REQUESTED" | "COMPLETED" | "FAILED" | null;
+  externalRefundId: string | null;
 }

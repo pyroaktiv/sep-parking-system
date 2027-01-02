@@ -155,7 +155,8 @@ public final class PortalDtos {
     public record TransactionResponse(UUID id, String merchantCode, String merchantName, String merchantOrderId,
             long amount, String currency, String description, String status, String failureReason,
             String paymentMethod, String stan, String externalId, String globalTransactionId, Instant occurredAt,
-            Instant createdAt, Instant expiresAt, String webhookStatus, int webhookAttempts, String webhookLastError) {
+            Instant createdAt, Instant expiresAt, String webhookStatus, int webhookAttempts, String webhookLastError,
+            String refundStatus, String externalRefundId) {
 
         public static TransactionResponse from(PaymentTransaction t) {
             return new TransactionResponse(t.getId(), t.getMerchant().getMerchantCode(), t.getMerchant().getName(),
@@ -163,7 +164,8 @@ public final class PortalDtos {
                     t.getFailureReason(), t.getPaymentMethod() == null ? null : t.getPaymentMethod().getCode(),
                     t.getStan(), t.getExternalId(), t.getGlobalTransactionId(), t.getOccurredAt(), t.getCreatedAt(),
                     t.getExpiresAt(), t.getWebhookStatus() == null ? null : t.getWebhookStatus().name(),
-                    t.getWebhookAttempts(), t.getWebhookLastError());
+                    t.getWebhookAttempts(), t.getWebhookLastError(),
+                    t.getRefundStatus() == null ? null : t.getRefundStatus().name(), t.getExternalRefundId());
         }
     }
 }

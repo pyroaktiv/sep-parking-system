@@ -8,11 +8,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rs.ftn.sep.paypalplugin.config.PluginProperties;
-import rs.ftn.sep.paypalplugin.dto.RefundResponse;
 import rs.ftn.sep.paypalplugin.service.PaypalPaymentService;
 import rs.ftn.sep.plugin.api.PluginDescriptor;
 import rs.ftn.sep.plugin.api.PluginResult;
 import rs.ftn.sep.plugin.api.PluginTransaction;
+import rs.ftn.sep.plugin.api.RefundResponse;
 import rs.ftn.sep.plugin.api.StartPaymentResponse;
 
 /** Ugovor plug-ina prema psp-core-u; svaki zahtev je potpisan HMAC-om. */
@@ -39,8 +39,8 @@ public class PaypalController {
     }
 
     @PostMapping("/payments/status")
-    public List<PluginResult> status(@RequestBody PluginTransaction tx) {
-        return List.of(payments.status(tx));
+    public PluginResult status(@RequestBody PluginTransaction tx) {
+        return payments.status(tx);
     }
 
     @PostMapping("/payments/refund")
